@@ -30,6 +30,7 @@ $("#cancelBtn").onclick=resetForm;
 init();
 
 const orderStatusLabel={pending:"MENUNGGU KONFIRMASI",confirmed:"DIKONFIRMASI",processing:"DIPROSES",shipped:"DIKIRIM",completed:"SELESAI",cancelled:"DIBATALKAN"};
+const paymentStatusLabel={unpaid:"BELUM DIBAYAR",pending:"MENUNGGU PEMBAYARAN",paid:"LUNAS",refunded:"DIREFUND"};
 async function loadOrders(){
  const host=$("#ordersList");if(!host)return;
  host.innerHTML='<div class="empty">Menghubungi database pesanan...</div>';
@@ -46,8 +47,9 @@ async function loadOrders(){
    const lines=(byOrder[o.id]||[]).map(i=>'<div class="order-line"><span>'+esc(i.product_name)+' × '+i.quantity+'</span><b>'+fmtAdmin(i.line_total)+'</b></div>').join("");
    const date=new Date(o.created_at).toLocaleString("id-ID");
    const actions=o.status==="pending"?'<button class="btn gold smallbtn" data-order-confirm="'+esc(o.id)+'">Konfirmasi & potong stok</button><button class="btn dark smallbtn" data-order-cancel="'+esc(o.id)+'">Batalkan</button>':(o.status==="confirmed"||o.status==="processing")?'<button class="btn dark smallbtn" data-order-cancel="'+esc(o.id)+'">Batalkan & kembalikan stok</button>':"";
+   const workflow='<div class="order-workflow"><label>Status<select data-order-status="'+esc(o.id)+'">'+["pending","confirmed","processing","shipped","completed"].map(v=>'<option value="'+v+'" '+(o.status===v?"selected":"")+'>'+esc(orderStatusLabel[v])+'</option>').join("")+'</select></label><label>Pembayaran<select data-payment-status="'+esc(o.id)+'">'+["unpaid","pending","paid","refunded"].map(v=>'<option value="'+v+'" '+(o.payment_status===v?"selected":"")+'>'+esc(paymentStatusLabel[v])+'</option>').join("")+'</select></label><button type="button" class="btn gold smallbtn" data-order-update="'+esc(o.id)+'">Simpan status</button></div>';
    const phone=String(o.customer_phone||"").replace(/[^0-9]/g,"");
-   return '<article class="order-card"><div class="order-top"><div><b>'+esc(o.order_number)+'</b><small>'+esc(o.customer_name)+' • '+esc(o.customer_phone)+'</small><small>'+esc(date)+'</small></div><span class="order-state">'+esc(orderStatusLabel[o.status]||o.status)+'</span></div><div class="order-lines">'+lines+'</div><div class="order-bottom"><span>Pembayaran: '+esc(o.payment_status)+'</span><strong>'+fmtAdmin(o.total)+'</strong></div>'+(o.customer_note?'<p class="order-note">Catatan: '+esc(o.customer_note)+'</p>':"")+'<div class="order-actions">'+actions+'<a href="https://wa.me/'+phone+'?text='+encodeURIComponent("Halo "+o.customer_name+", terkait pesanan "+o.order_number+" dari MR ALL IN.")+'" target="_blank" rel="noopener" class="btn dark smallbtn">WhatsApp pelanggan ↗</a></div></article>';
+   return '<article class="order-card"><div class="order-top"><div><b>'+esc(o.order_number)+'</b><small>'+esc(o.customer_name)+' • '+esc(o.customer_phone)+'</small><small>'+esc(date)+'</small></div><span class="order-state">'+esc(orderStatusLabel[o.status]||o.status)+'</span></div><div class="order-lines">'+lines+'</div><div class="order-bottom"><span>Pembayaran: '+esc(o.payment_status)+'</span><strong>'+fmtAdmin(o.total)+'</strong></div>'+(o.customer_note?'<p class="order-note">Catatan: '+esc(o.customer_note)+'</p>':"")+'<div class="order-actions">'+actions+'<a href="https://wa.me/'+phone+'?text='+encodeURIComponent("Halo "+o.customer_name+", terkait pesanan "+o.order_number+" dari MR ALL IN.")+'" target="_blank" rel="noopener" class="btn dark smallbtn">WhatsApp pelanggan ↗</a></div>'+workflow+'</article>';
   }).join("");
  }catch(err){
   host.innerHTML='<div class="empty">Gagal memuat pesanan: '+esc(err?.message||"Kesalahan tidak diketahui")+'. Periksa izin tabel orders dan order_items.</div>';
@@ -55,6 +57,16 @@ async function loadOrders(){
 }
 $("#refreshOrders")?.addEventListener("click",loadOrders);
 document.addEventListener("click",async e=>{
+ const updateBtn=e.target.closest("[data-order-update]");
+ if(updateBtn){
+  const id=updateBtn.dataset.orderUpdate;
+  const status=document.querySelector('[data-order-status="'+CSS.escape(id)+'"]').value;
+  const payment=document.querySelector('[data-payment-status="'+CSS.escape(id)+'"]').value;
+  updateBtn.disabled=true;
+  const {error}=await sb.rpc("mr_all_admin_update_order",{p_order_id:id,p_status:status,p_payment_status:payment});
+  if(error)alert("Gagal memperbarui pesanan: "+error.message);else alert("Status pesanan dan pembayaran diperbarui.");
+  await loadOrders();return;
+ }
  const confirmBtn=e.target.closest("[data-order-confirm]");
  if(confirmBtn){
   if(!confirm("Konfirmasi pesanan ini? Stok setiap produk akan langsung berkurang."))return;
