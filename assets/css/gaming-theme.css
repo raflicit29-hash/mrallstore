@@ -89,3 +89,37 @@ footer a{color:#8bdfff}
 .product-placeholder svg{position:relative;z-index:1;width:65%;max-width:190px;height:145px;filter:drop-shadow(0 0 14px #27d9ff40)}
 .product-placeholder small{position:relative;z-index:1;margin-top:5px;color:#7698c7;font-size:8px;letter-spacing:2px;font-weight:800}
 .product-placeholder.kind-hdd{color:#61dfff}.product-placeholder.kind-ssd{color:#9b8aff}.product-placeholder.kind-ram{color:#65e6ca}.product-placeholder.kind-laptop{color:#65d5ff}.product-placeholder.kind-gpu{color:#b17aff}.product-placeholder.kind-motherboard{color:#8e9dff}.product-placeholder.kind-cpu{color:#68e5ef}.product-placeholder.kind-monitor{color:#7ab8ff}.product-placeholder.kind-peripheral{color:#ce8cff}.product-placeholder.kind-pc{color:#63e1ff}
+
+/* MR ALL IN — cart and checkout */
+.product-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.product-actions .buy{display:flex;align-items:center;justify-content:center;margin:0;padding:11px 9px;font-size:11px}
+.add-cart{border:1px solid #27618a;border-radius:9px;background:linear-gradient(120deg,#12304a,#211d49);color:#9deeff;font-weight:850;font-size:11px;padding:11px 8px;cursor:pointer;transition:.2s}
+.add-cart:hover{border-color:#27d9ff;box-shadow:0 0 18px #27d9ff22;transform:translateY(-1px)}
+.add-cart:disabled{opacity:.4;cursor:not-allowed}
+.cart-dock{position:fixed;z-index:40;right:22px;bottom:22px}
+.cart-fab{display:flex;align-items:center;gap:10px;padding:14px 18px;border:1px solid #53dfff;border-radius:999px;background:linear-gradient(110deg,#27d9ff,#756cff);color:#07101b;font-weight:950;box-shadow:0 10px 35px #0009,0 0 25px #27d9ff35;cursor:pointer}
+.cart-fab b{display:grid;place-items:center;min-width:23px;height:23px;padding:0 5px;border-radius:50%;background:#091326;color:#8deeff;font-size:11px}
+.cart-fab.cart-pulse{transform:scale(1.07)}
+.cart-overlay{position:fixed;z-index:100;inset:0;display:flex;justify-content:flex-end;background:#020611bb;backdrop-filter:blur(7px)}
+.cart-overlay[hidden]{display:none}
+.cart-panel{width:min(520px,100%);height:100%;display:flex;flex-direction:column;background:#0b1222;border-left:1px solid #294875;box-shadow:-20px 0 70px #0009;color:#edf5ff}
+.cart-head{display:flex;align-items:center;justify-content:space-between;padding:24px;border-bottom:1px solid #263b60}
+.cart-head small{color:#27d9ff;letter-spacing:2px;font-size:9px;font-weight:900}
+.cart-head h2{margin:7px 0 0;font-size:23px}
+.cart-close{width:38px;height:38px;border:1px solid #354b70;border-radius:10px;background:#131e34;color:#dceaff;font-size:25px;cursor:pointer}
+.cart-items{flex:1;overflow:auto;padding:16px 22px}
+.cart-empty{padding:35px 10px;text-align:center;color:#91a4c6}
+.cart-row{display:grid;grid-template-columns:1fr auto;gap:9px;padding:16px 0;border-bottom:1px solid #233653}
+.cart-row-info{display:grid;gap:5px}.cart-row-info b{font-size:13px}.cart-row-info small{color:#8ea2c7}
+.cart-row>strong{grid-column:1/-1;color:#76eaff;font-size:13px}
+.cart-controls{display:flex;align-items:center;gap:8px}
+.cart-controls button{min-width:27px;height:27px;border:1px solid #34537c;border-radius:7px;background:#14233b;color:#dff7ff;cursor:pointer}
+.cart-controls .cart-remove{padding:0 8px;color:#ff9aaf;font-size:10px}
+.cart-summary{padding:20px 22px 26px;border-top:1px solid #29436b;background:#0e192d}
+.cart-summary>div{display:flex;justify-content:space-between;align-items:center;font-size:13px}
+.cart-summary>div strong{font-size:20px;color:#75eaff}
+.cart-summary>small{display:block;margin:9px 0 16px;color:#8298bd;line-height:1.5}
+.cart-checkout{width:100%;padding:15px;border:0;border-radius:10px;background:linear-gradient(110deg,#27d9ff,#8270ff);color:#07101b;font-weight:950;cursor:pointer}
+.cart-checkout:disabled{opacity:.4;cursor:not-allowed}
+body.cart-lock{overflow:hidden}
+@media(max-width:560px){.cart-dock{right:14px;bottom:14px}.cart-fab{padding:12px 15px}.product-actions{grid-template-columns:1fr}.cart-head{padding:19px}.cart-items{padding:12px 18px}}
