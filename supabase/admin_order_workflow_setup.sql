@@ -39,6 +39,9 @@ begin
   if v_order.status = 'cancelled' then
     raise exception using errcode = 'P0001', message = 'Pesanan yang dibatalkan tidak dapat diubah.';
   end if;
+  if v_order.status = 'pending' and p_status <> 'pending' then
+    raise exception using errcode = 'P0001', message = 'Konfirmasi pesanan harus melalui tombol Konfirmasi & potong stok.';
+  end if;
 
   v_old_rank := case v_order.status
     when 'pending' then 0 when 'confirmed' then 1 when 'processing' then 2
