@@ -13,7 +13,21 @@
 <label class="check"><input id="flash" type="checkbox"> Aktifkan Flash Sale</label><label class="check"><input id="active" type="checkbox" checked> Tampilkan di toko</label><select id="status"><option value="ready">READY</option><option value="ordered">SUDAH DIPESAN</option><option value="processing">SEDANG DIPROSES</option><option value="shipped">SEDANG DIKIRIM</option><option value="sold">TERJUAL</option></select><div class="row"><input id="start" type="datetime-local"><input id="end" type="datetime-local"></div>
 <div class="row"><button class="btn gold" id="saveBtn" type="submit">+ Simpan Produk</button><button class="btn dark" id="cancelBtn" type="button" style="display:none">Batal Edit</button></div>
 </form></section>
-<section class="panel" id="ordersPanel"><div class="panel-head"><div><small>SALES / CUSTOMER ORDERS</small><h2>Pesanan Masuk</h2><p class="muted">Konfirmasi pesanan untuk memotong stok. Pesanan pending belum mengurangi stok.</p></div><button class="btn dark smallbtn" id="refreshOrders" type="button">↻ Muat ulang</button></div><div id="ordersList"><div class="empty">Memuat pesanan...</div></div></section>
+<section class="panel" id="campaignPanel"><div class="panel-head"><div><small>MARKETING / CAMPAIGNS</small><h2>Kelola Promo & Campaign</h2><p class="muted">Atur promo yang tampil di mrall.domainida.com.</p></div><button class="btn dark smallbtn" id="refreshCampaigns" type="button">↻ Muat ulang</button></div>
+<form id="campaignForm" class="formgrid">
+<input id="campaignTitle" required placeholder="Judul promo / campaign">
+<input id="campaignSubtitle" placeholder="Subjudul singkat">
+<select id="campaignType"><option value="campaign">Campaign</option><option value="bundle">Bundling</option><option value="clearance">Clearance</option><option value="wholesale">Grosir / Reseller</option></select>
+<input id="campaignBadge" placeholder="Label, contoh: PROMO MINGGU INI">
+<input id="campaignImage" type="url" placeholder="URL gambar (opsional)">
+<input id="campaignCta" placeholder="Teks tombol" value="Tanya via WhatsApp">
+<textarea id="campaignDescription" placeholder="Deskripsi penawaran"></textarea>
+<textarea id="campaignMessage" placeholder="Pesan WhatsApp otomatis (opsional)"></textarea>
+<label>Mulai <input id="campaignStart" type="datetime-local"></label><label>Berakhir <input id="campaignEnd" type="datetime-local"></label>
+<label class="check"><input id="campaignActive" type="checkbox" checked> Aktifkan campaign</label>
+<input id="campaignSort" type="number" value="100" placeholder="Urutan tampil">
+<div><button class="btn gold" type="submit" id="campaignSave">Simpan Campaign</button> <button class="btn dark" type="button" id="campaignCancel" hidden>Batal edit</button></div>
+</form><div id="campaignList"><div class="empty">Memuat campaign...</div></div></section><section class="panel" id="ordersPanel"><div class="panel-head"><div><small>SALES / CUSTOMER ORDERS</small><h2>Pesanan Masuk</h2><p class="muted">Konfirmasi pesanan untuk memotong stok. Pesanan pending belum mengurangi stok.</p></div><button class="btn dark smallbtn" id="refreshOrders" type="button">↻ Muat ulang</button></div><div id="ordersList"><div class="empty">Memuat pesanan...</div></div></section>
 <section class="panel"><div class="panel-head"><div><small>BUYBACK / CUSTOMER SELL REQUESTS</small><h2>Pengajuan Jual Barang</h2><p class="muted">Periksa foto, isi harga penawaran, lalu kirim penawaran melalui WhatsApp.</p></div><button class="btn dark smallbtn" id="refreshSell" type="button">↻ Muat ulang</button></div><div id="sellRequests"><div class="empty">Memuat pengajuan...</div></div></section>
 <section class="panel"><div class="panel-head"><div><small>INVENTORY</small><h2>Produk</h2></div></div><div id="list"></div></section>
 </main>
