@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 720" fill="none">
+<defs>
+ <linearGradient id="bg" x1="100" y1="80" x2="800" y2="650" gradientUnits="userSpaceOnUse"><stop stop-color="#102044"/><stop offset=".48" stop-color="#11102c"/><stop offset="1" stop-color="#090b16"/></linearGradient>
+ <linearGradient id="edge" x1="190" y1="130" x2="740" y2="590" gradientUnits="userSpaceOnUse"><stop stop-color="#29D9FF"/><stop offset=".52" stop-color="#655BFF"/><stop offset="1" stop-color="#C04DFF"/></linearGradient>
+ <linearGradient id="metal" x1="250" y1="160" x2="650" y2="550" gradientUnits="userSpaceOnUse"><stop stop-color="#303D60"/><stop offset=".5" stop-color="#151D36"/><stop offset="1" stop-color="#090E1D"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#4D58FF" stop-opacity=".5"/><stop offset="1" stop-color="#4D58FF" stop-opacity="0"/></radialGradient>
+ <filter id="blur"><feGaussianBlur stdDeviation="35"/></filter>
+ <filter id="shadow" x="80" y="60" width="760" height="620" filterUnits="userSpaceOnUse"><feGaussianBlur stdDeviation="18"/></filter>
+</defs>
+<rect x="50" y="35" width="800" height="650" rx="36" fill="url(#bg)" stroke="#263A68"/>
+<circle cx="660" cy="250" r="230" fill="url(#glow)" filter="url(#blur)"/>
+<path d="M95 510 320 285M130 575 380 325M610 80 820 290M690 90 830 230" stroke="#3A70D8" stroke-opacity=".22" stroke-width="2"/>
+<g opacity=".4" stroke="#5E8FFF"><path d="M90 150h170M90 170h110M700 550h110M730 570h80"/><circle cx="750" cy="170" r="55"/><circle cx="750" cy="170" r="42" stroke-dasharray="4 8"/></g>
+<!-- graphics card -->
+<g transform="translate(155 160) rotate(-9 300 200)">
+ <rect x="65" y="82" width="580" height="340" rx="28" fill="#050914" opacity=".7" filter="url(#shadow)"/>
+ <path d="M110 95h485a30 30 0 0 1 30 30v230a30 30 0 0 1-30 30H110a30 30 0 0 1-30-30V125a30 30 0 0 1 30-30Z" fill="url(#metal)" stroke="url(#edge)" stroke-width="4"/>
+ <path d="M112 125h485v230H112z" fill="#10182D" stroke="#4865A5" stroke-opacity=".65"/>
+ <path d="M130 145h450v190H130z" stroke="#253B6B" stroke-width="2"/>
+ <g fill="#0A1020" stroke="url(#edge)" stroke-width="5">
+  <circle cx="250" cy="240" r="83"/><circle cx="455" cy="240" r="83"/>
+ </g>
+ <g stroke="#56DDFB" stroke-opacity=".65" stroke-width="3">
+  <circle cx="250" cy="240" r="65"/><circle cx="455" cy="240" r="65"/>
+  <path d="M250 175v130M185 240h130M204 194l92 92M296 194l-92 92M455 175v130M390 240h130M409 194l92 92M501 194l-92 92"/>
+ </g>
+ <g fill="#8A79FF"><circle cx="250" cy="240" r="14"/><circle cx="455" cy="240" r="14"/></g>
+ <path d="M112 365h485" stroke="#2B9BFF" stroke-width="3"/>
+ <rect x="185" y="390" width="270" height="16" rx="5" fill="#D4A94D"/>
+ <path d="M595 155h42v140h-42" stroke="#5B8CFF" stroke-width="5"/>
+ <text x="150" y="115" fill="#D7E9FF" font-family="Arial,sans-serif" font-size="18" font-weight="700" letter-spacing="5">GEFORCE / RTX SERIES</text>
+ <text x="160" y="382" fill="#829CCB" font-family="Arial,sans-serif" font-size="10" letter-spacing="4">HIGH PERFORMANCE GRAPHICS</text>
+</g>
+<!-- ram module -->
+<g transform="translate(250 520) rotate(7)">
+ <rect x="0" y="0" width="390" height="75" rx="12" fill="#11192B" stroke="#6A5DFF" stroke-width="3"/>
+ <path d="M20 12h350v50H20z" fill="#18243C" stroke="#2D4F86"/>
+ <g fill="#28D8F6"><rect x="38" y="20" width="38" height="30" rx="4"/><rect x="95" y="20" width="38" height="30" rx="4"/><rect x="152" y="20" width="38" height="30" rx="4"/><rect x="209" y="20" width="38" height="30" rx="4"/><rect x="266" y="20" width="38" height="30" rx="4"/></g>
+ <path d="M35 75v13m28-13v13m28-13v13m28-13v13m28-13v13m28-13v13m28-13v13m28-13v13m28-13v13m28-13v13m28-13v13" stroke="#D9B65C" stroke-width="5"/>
+</g>
+<g fill="#D9E9FF" font-family="Arial,sans-serif"><text x="110" y="105" font-size="12" letter-spacing="4" opacity=".65">BUILD / UPGRADE / PLAY</text><text x="620" y="620" font-size="13" letter-spacing="3" fill="#7E9DFF">MR ALL IN</text></g>
+</svg>
