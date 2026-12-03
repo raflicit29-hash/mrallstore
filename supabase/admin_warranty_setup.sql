@@ -65,7 +65,7 @@ begin
     v_end_date := null;
     v_status := 'void';
   else
-    v_end_date := (coalesce(p_start_date,current_date) + make_interval(months => p_warranty_months))::date - 1;
+    v_end_date := (coalesce(p_start_date,current_date) + make_interval(months => p_warranty_months))::date;
     v_status := 'active';
   end if;
 
