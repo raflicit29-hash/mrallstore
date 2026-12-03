@@ -64,3 +64,26 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(b)
 
 function tick(fs){if(!fs.length){document.querySelector("#countdown").textContent="SIAPKAN PROMO";return}const end=new Date(Math.min(...fs.map(x=>new Date(x.promo_end).getTime())));clearInterval(window._timer);window._timer=setInterval(()=>{let d=end-Date.now();if(d<=0){clearInterval(window._timer);load();return}let h=String(Math.floor(d/36e5)).padStart(2,"0"),m=String(Math.floor(d%36e5/6e4)).padStart(2,"0"),s=String(Math.floor(d%6e4/1e3)).padStart(2,"0");document.querySelector("#countdown").textContent=`${h}:${m}:${s}`},1000)}
 document.querySelector("#search").addEventListener("input",render);load();
+
+const trackForm=document.querySelector("#trackOrderForm");
+trackForm?.addEventListener("submit",async e=>{
+ e.preventDefault();
+ const orderNumber=document.querySelector("#trackOrderNumber").value.trim();
+ const phone=document.querySelector("#trackOrderPhone").value.trim();
+ const status=document.querySelector("#trackOrderStatus");
+ const result=document.querySelector("#trackOrderResult");
+ const button=document.querySelector("#trackOrderButton");
+ button.disabled=true;status.textContent="Memeriksa data pesanan...";result.hidden=true;
+ try{
+  const {data,error}=await sb.rpc("mr_all_track_order",{p_order_number:orderNumber,p_customer_phone:phone});
+  if(error)throw error;
+  const row=Array.isArray(data)?data[0]:data;
+  if(!row){status.textContent="Pesanan tidak ditemukan. Periksa nomor pesanan dan nomor WhatsApp.";return}
+  const labels={pending:"Menunggu konfirmasi",confirmed:"Dikonfirmasi",processing:"Sedang diproses",shipped:"Sedang dikirim",completed:"Selesai",cancelled:"Dibatalkan"};
+  const payment={unpaid:"Belum dibayar",pending:"Menunggu pembayaran",paid:"Sudah dibayar",refunded:"Dikembalikan"};
+  const items=Array.isArray(row.items)?row.items:[];
+  result.innerHTML='<strong>Pesanan '+safeText(row.order_number)+'</strong><p>Status: <b>'+safeText(labels[row.order_status]||row.order_status)+'</b></p><p>Pembayaran: '+safeText(payment[row.payment_status]||row.payment_status)+'</p><p>Total: <b>'+fmt(row.total)+'</b></p><p>Dibuat: '+safeText(new Date(row.created_at).toLocaleString("id-ID"))+'</p><div class="order-lines">'+items.map(x=>'<div class="order-line"><span>'+safeText(x.product_name)+' × '+Number(x.quantity||0)+'</span><b>'+fmt(x.line_total)+'</b></div>').join("")+'</div>';
+  result.hidden=false;status.textContent="Status pesanan berhasil ditemukan.";
+ }catch(err){status.textContent="Gagal memeriksa pesanan: "+(err.message||"Terjadi kesalahan")}
+ finally{button.disabled=false}
+});
