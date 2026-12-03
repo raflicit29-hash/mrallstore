@@ -17,3 +17,7 @@ on public.sell_requests for update
 to authenticated
 using ((auth.jwt() ->> 'email') = 'raflicit29@gmail.com')
 with check ((auth.jwt() ->> 'email') = 'raflicit29@gmail.com');
+
+
+-- Table privileges are separate from RLS policies; RLS above still restricts rows.
+grant select, update on table public.sell_requests to authenticated;
