@@ -14,7 +14,7 @@ async function init(){
  $("#passwordLoginBtn").onclick=loginWithPassword;$("#loginBtn").onclick=login;$("#resetBtn").onclick=resetPassword;return;}
  if((session.user.email||"").toLowerCase()!=="raflicit29@gmail.com"){box.innerHTML=`<p class="danger">Akses ditolak. Akun ini bukan admin.</p><button class="btn dark" id="logoutBtn">Keluar</button>`;$("#logoutBtn").onclick=async()=>{await sb.auth.signOut();location.reload()};return;}
  box.innerHTML=`<span class="logged">✓ Login: ${esc(session.user.email)}</span> <button class="btn dark smallbtn" id="logoutBtn">Keluar</button>`;
- $("#logoutBtn").onclick=async()=>{await sb.auth.signOut();location.reload()};await Promise.allSettled([loadCats(),loadProducts(),loadSellRequests(),loadOrders()]);
+ $("#logoutBtn").onclick=async()=>{await sb.auth.signOut();location.reload()};await Promise.allSettled([loadCats(),loadProducts(),loadSellRequests(),loadOrders(),loadCampaigns()]);
 }
 async function loginWithPassword(){const email=$("#loginEmail").value.trim().toLowerCase(),password=$("#loginPassword").value,msg=$("#loginMsg"),btn=$("#passwordLoginBtn");if(email!=="raflicit29@gmail.com"){msg.textContent="Email admin tidak sesuai.";return}if(!password){msg.textContent="Masukkan password terlebih dahulu.";$("#loginPassword").focus();return}btn.disabled=true;msg.textContent="Memeriksa email dan password...";try{const {error}=await sb.auth.signInWithPassword({email,password});if(error){msg.textContent="Login gagal: "+error.message;return}location.reload()}catch(err){msg.textContent="Terjadi kesalahan: "+err.message}finally{btn.disabled=false}}
 async function login(){const email=$("#loginEmail").value.trim().toLowerCase(),msg=$("#loginMsg"),btn=$("#loginBtn");if(email!=="raflicit29@gmail.com"){msg.textContent="Email admin tidak sesuai.";return}btn.disabled=true;msg.textContent="Mengirim Magic Link...";try{const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:new URL("admin.html",location.href).href,shouldCreateUser:false}});msg.textContent=error?"Gagal: "+error.message:"Magic Link dikirim. Periksa Inbox/Spam email."}catch(err){msg.textContent="Terjadi kesalahan: "+err.message}finally{btn.disabled=false}}
@@ -72,4 +72,34 @@ document.addEventListener("click",async e=>{
   if(error)alert("Gagal membatalkan: "+error.message);else alert("Pesanan dibatalkan. Jika stok sudah dipotong, stok telah dikembalikan.");
   await loadOrders();await loadProducts();
  }
+});
+
+
+let editingCampaignId=null;
+function campaignVal(id){return document.getElementById(id).value}
+function campaignDate(id){const v=campaignVal(id);return v?new Date(v).toISOString():null}
+function resetCampaignForm(){editingCampaignId=null;$("#campaignForm").reset();$("#campaignActive").checked=true;$("#campaignSort").value=100;$("#campaignCta").value="Tanya via WhatsApp";$("#campaignSave").textContent="Simpan Campaign";$("#campaignCancel").hidden=true}
+async function loadCampaigns(){
+ const host=$("#campaignList");if(!host)return;
+ const {data,error}=await sb.from("mr_all_campaigns").select("*").order("sort_order").order("created_at",{ascending:false});
+ if(error){host.innerHTML='<div class="empty">Gagal memuat campaign: '+esc(error.message)+'. Jalankan SQL migration mr_all_campaigns_setup.sql terlebih dahulu.</div>';return}
+ host.innerHTML=(data||[]).length?(data||[]).map(x=>'<div class="admin-item"><div><b>'+esc(x.title)+'</b><small>'+esc(x.campaign_type)+' · '+(x.active?'AKTIF':'NONAKTIF')+' · '+esc(x.badge||'Tanpa label')+'</small></div><div class="admin-actions"><button class="btn dark smallbtn" type="button" data-campaign-edit="'+esc(x.id)+'">Edit</button><button class="btn gold smallbtn" type="button" data-campaign-delete="'+esc(x.id)+'">Hapus</button></div></div>').join(""):'<div class="empty">Belum ada campaign. Tambahkan promo pertama.</div>';
+}
+$("#campaignForm")?.addEventListener("submit",async e=>{
+ e.preventDefault();
+ const start=campaignDate("campaignStart"),end=campaignDate("campaignEnd");
+ if(start&&end&&new Date(end)<=new Date(start)){alert("Waktu berakhir harus setelah waktu mulai.");return}
+ const payload={title:campaignVal("campaignTitle").trim(),subtitle:campaignVal("campaignSubtitle").trim()||null,description:campaignVal("campaignDescription").trim()||null,campaign_type:campaignVal("campaignType"),badge:campaignVal("campaignBadge").trim()||null,image_url:campaignVal("campaignImage").trim()||null,cta_label:campaignVal("campaignCta").trim()||"Tanya via WhatsApp",whatsapp_message:campaignVal("campaignMessage").trim()||null,starts_at:start,ends_at:end,active:$("#campaignActive").checked,sort_order:Number(campaignVal("campaignSort"))||100,updated_at:new Date().toISOString()};
+ const q=editingCampaignId?sb.from("mr_all_campaigns").update(payload).eq("id",editingCampaignId):sb.from("mr_all_campaigns").insert(payload);
+ const {error}=await q;if(error){alert("Gagal menyimpan campaign: "+error.message);return}
+ alert("Campaign tersimpan.");resetCampaignForm();await loadCampaigns();
+});
+$("#campaignCancel")?.addEventListener("click",resetCampaignForm);
+$("#refreshCampaigns")?.addEventListener("click",loadCampaigns);
+document.addEventListener("click",async e=>{
+ const edit=e.target.closest("[data-campaign-edit]");
+ if(edit){const {data,error}=await sb.from("mr_all_campaigns").select("*").eq("id",edit.dataset.campaignEdit).single();if(error){alert(error.message);return}
+ editingCampaignId=data.id;$("#campaignTitle").value=data.title||"";$("#campaignSubtitle").value=data.subtitle||"";$("#campaignType").value=data.campaign_type||"campaign";$("#campaignBadge").value=data.badge||"";$("#campaignImage").value=data.image_url||"";$("#campaignCta").value=data.cta_label||"Tanya via WhatsApp";$("#campaignDescription").value=data.description||"";$("#campaignMessage").value=data.whatsapp_message||"";$("#campaignStart").value=data.starts_at?new Date(data.starts_at).toISOString().slice(0,16):"";$("#campaignEnd").value=data.ends_at?new Date(data.ends_at).toISOString().slice(0,16):"";$("#campaignActive").checked=!!data.active;$("#campaignSort").value=data.sort_order??100;$("#campaignSave").textContent="Simpan Perubahan";$("#campaignCancel").hidden=false;$("#campaignPanel").scrollIntoView({behavior:"smooth"});return;}
+ const del=e.target.closest("[data-campaign-delete]");
+ if(del){if(!confirm("Hapus campaign ini?"))return;const {error}=await sb.from("mr_all_campaigns").delete().eq("id",del.dataset.campaignDelete);if(error)alert("Gagal menghapus: "+error.message);else await loadCampaigns();}
 });
