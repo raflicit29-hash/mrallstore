@@ -1,0 +1,78 @@
+/* MR ALL IN — gaming tech visual system */
+:root{--neon-blue:#27d9ff;--neon-violet:#8265ff;--neon-pink:#c05bff;--ink:#080b14;--panel:#101629;--line:#26375c}
+body{background:#080b14;color:#edf3ff}
+.topline{background:#080d1a;border-color:#1c2a49;color:#8b9bbb}
+.topline span{color:var(--neon-blue)}
+.header{background:rgba(7,11,22,.94);border-color:#1c2a49}
+.logo strong{border-color:var(--neon-blue);color:var(--neon-blue);box-shadow:0 0 24px #27d9ff25}
+.logo small{color:#7587ad}
+.searchbox{background:#10172a;border-color:#2a3b64}
+.searchbox span{color:var(--neon-blue)}
+.searchbox input{color:#f3f7ff}
+.header nav a{color:#aab8d5}
+.header nav a:hover{color:var(--neon-blue)}
+.catbar{background:#090e1c;border-color:#1b2a49}
+.cat{background:#111a2d;border-color:#27385d;color:#aab8d5}
+.cat.active,.cat:hover{background:var(--neon-blue);border-color:var(--neon-blue);color:#07101b}
+.marketplace-hero.gaming-hero{position:relative;max-width:1500px;min-height:620px;padding:76px 7%;grid-template-columns:1fr 1.05fr;gap:35px;background:radial-gradient(ellipse at 78% 48%,#172c58 0,#11152e 34%,#080b14 73%);border-bottom:1px solid #273b67}
+.gaming-hero:before{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 0 58%,#1d4d9b12 58% 59%,transparent 59%),repeating-linear-gradient(0deg,transparent 0 48px,#4568a014 49px 50px);mask-image:linear-gradient(90deg,transparent,#000)}
+.gaming-hero .hero-copy,.hero-visual{position:relative;z-index:1}
+.gaming-hero .kicker{color:#75eaff;display:flex;align-items:center;gap:9px;letter-spacing:2.5px}
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--neon-blue);box-shadow:0 0 13px var(--neon-blue)}
+.gaming-hero h1{font-size:clamp(48px,6vw,82px);letter-spacing:-3px;line-height:.94;margin:24px 0}
+.gaming-hero h1 em{color:var(--neon-blue);text-shadow:0 0 34px #27d9ff3b}
+.gaming-hero p{max-width:510px;color:#aab8d5;font-size:16px;line-height:1.8}
+.gaming-hero-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:30px 0 27px}
+.gaming-cta{display:inline-flex;align-items:center;gap:18px;padding:15px 19px;border-radius:10px;font-size:11px;font-weight:950;letter-spacing:1px;transition:.2s}
+.gaming-cta.primary{background:linear-gradient(110deg,#27d9ff,#6683ff);color:#07101b;box-shadow:0 8px 30px #27d9ff25}
+.gaming-cta.secondary{border:1px solid #6755c5;background:#171632;color:#dcd8ff}
+.gaming-cta:hover{transform:translateY(-3px);filter:brightness(1.12)}
+.gaming-wa{color:#8ca2ce;font-size:11px;font-weight:750}
+.gaming-wa:hover{color:var(--neon-blue)}
+.gaming-trust{display:flex;gap:18px;flex-wrap:wrap;color:#8293b8;font-size:10px}
+.gaming-trust b{color:var(--neon-blue);margin-right:5px}
+.hero-visual{min-height:440px;display:grid;place-items:center}
+.hero-visual:before{content:"";position:absolute;width:78%;height:70%;border-radius:50%;background:#354fff2a;filter:blur(60px)}
+.hero-visual img{position:relative;width:100%;max-width:650px;filter:drop-shadow(0 24px 42px #0009);animation:floatHardware 7s ease-in-out infinite}
+.visual-chip{position:absolute;padding:10px 13px;border:1px solid #4565a0;background:#0b1325dd;box-shadow:0 8px 25px #0007;border-radius:9px;color:#8fa8d6;font-size:8px;letter-spacing:2px}
+.visual-chip b{display:block;color:#dceaff;font-size:11px;margin-top:4px}
+.chip-top{top:7%;right:2%}
+.chip-bottom{bottom:8%;left:2%;display:flex;align-items:center;gap:8px}
+.chip-bottom i{width:7px;height:7px;border-radius:50%;background:#b36aff;box-shadow:0 0 12px #b36aff}
+@keyframes floatHardware{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.section{color:#edf3ff}
+.section-title h2{color:#f1f5ff}
+.section-title small,.kicker{color:var(--neon-blue)}
+.flash{border-color:#25365e;background:linear-gradient(100deg,#0c1324,#101a31,#0c1324)}
+.timer{border-color:#344875;background:#111a30}
+.timer strong{color:var(--neon-blue)}
+.product-grid{gap:18px}
+.card{background:#10172a;border-color:#27385d;box-shadow:0 10px 30px #0002}
+.card:hover{border-color:#3dbeef;box-shadow:0 18px 42px #0a7fff22}
+.product-pic{background:radial-gradient(circle at 50% 50%,#1c2b4a,#0b1120 72%)}
+.noimg{color:#60769e}
+.noimg b{color:var(--neon-blue)}
+.price{color:#74eaff}
+.stockbadge{background:#123a42;color:#72e9ff}
+.buy{background:#17223b;border-color:#30446e;color:#dce8ff}
+.buy:hover{border-color:var(--neon-blue);color:var(--neon-blue)}
+.category-card{background:linear-gradient(145deg,#141e35,#0d1425);border-color:#283c67;color:#eaf1ff}
+.category-card span{color:var(--neon-blue)}
+.category-card small{color:#8194ba}
+.category-card:hover{border-color:var(--neon-blue);box-shadow:0 10px 28px #1686c522}
+.sell-section{border-color:#263b68;background:radial-gradient(circle at 12% 12%,#14234a 0,#080b14 60%)}
+.sell-intro>small{color:var(--neon-blue)}
+.sell-intro h2 em{color:var(--neon-blue)}
+.sell-intro p,.sell-points{color:#aab8d5}
+.sell-form{background:#10172a;border-color:#2a3d69}
+.sell-form label{color:#dce7ff}
+.sell-form input,.sell-form select,.sell-form textarea{background:#080e1b;border-color:#2a3d69;color:#eef5ff}
+.sell-form input:focus,.sell-form select:focus,.sell-form textarea:focus{outline:1px solid var(--neon-blue);border-color:var(--neon-blue)}
+.sell-submit{background:linear-gradient(100deg,#27d9ff,#7d6aff)!important;border-color:transparent!important;color:#07101b!important}
+.sell-status{color:#6fe9c3}
+footer{border-color:#23365f;background:#070b15;color:#8495b7}
+.footer-brand{color:var(--neon-blue)}
+footer a{color:#8bdfff}
+@media(max-width:850px){.marketplace-hero.gaming-hero{grid-template-columns:1fr;padding:55px 7%;gap:15px}.hero-visual{min-height:320px}.gaming-hero .hero-copy{max-width:680px}}
+@media(max-width:560px){.marketplace-hero.gaming-hero{padding:44px 6%}.gaming-hero h1{font-size:48px}.hero-visual{min-height:230px}.visual-chip{font-size:7px;padding:8px}.gaming-trust{gap:9px}.gaming-hero-actions{gap:9px}.gaming-cta{padding:13px 14px}}
+@media(prefers-reduced-motion:reduce){.hero-visual img{animation:none}.gaming-cta{transition:none}}
