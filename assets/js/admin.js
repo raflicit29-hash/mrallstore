@@ -3,6 +3,10 @@ let editingId = null;
 const $ = s => document.querySelector(s);
 const fmtAdmin = n => new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(n)||0);
 const statusLabels = {ready:"READY",ordered:"DIPESAN",processing:"DIPROSES",shipped:"DIKIRIM",sold:"TERJUAL"};
+const withAdminTimeout = (promise, label, ms=15000) => Promise.race([
+ promise,
+ new Promise((_,reject)=>setTimeout(()=>reject(new Error(label+" tidak merespons dalam "+(ms/1000)+" detik. Coba muat ulang; jika berulang, cek koneksi Supabase.")),ms))
+]);
 async function init(){
  const {data:{session},error}=await sb.auth.getSession();const box=$("#authState");
  if(error){box.textContent="Gagal memeriksa sesi login: "+error.message;return}
@@ -28,13 +32,13 @@ init();
 const orderStatusLabel={pending:"MENUNGGU KONFIRMASI",confirmed:"DIKONFIRMASI",processing:"DIPROSES",shipped:"DIKIRIM",completed:"SELESAI",cancelled:"DIBATALKAN"};
 async function loadOrders(){
  const host=$("#ordersList");if(!host)return;
- host.innerHTML='<div class="empty">Memuat pesanan...</div>';
+ host.innerHTML='<div class="empty">Menghubungi database pesanan...</div>';
  try{
-  const {data:orders,error}=await sb.from("orders").select("id,order_number,customer_name,customer_phone,customer_note,status,payment_status,total,created_at").order("created_at",{ascending:false}).limit(100);
+  const {data:orders,error}=await withAdminTimeout(sb.from("orders").select("id,order_number,customer_name,customer_phone,customer_note,status,payment_status,total,created_at").order("created_at",{ascending:false}).limit(100), "Permintaan tabel orders");
   if(error)throw error;
   if(!orders?.length){host.innerHTML='<div class="empty">Belum ada pesanan masuk.</div>';return}
   const ids=orders.map(o=>o.id);
-  const {data:items,error:itemError}=await sb.from("order_items").select("id,order_id,product_name,unit_price,quantity,line_total").in("order_id",ids);
+  const {data:items,error:itemError}=await withAdminTimeout(sb.from("order_items").select("id,order_id,product_name,unit_price,quantity,line_total").in("order_id",ids), "Permintaan tabel order_items");
   if(itemError)throw itemError;
   const byOrder={};
   (items||[]).forEach(item=>(byOrder[item.order_id]??=[]).push(item));
