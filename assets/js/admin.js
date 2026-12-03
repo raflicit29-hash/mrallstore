@@ -20,7 +20,47 @@ async function loginWithPassword(){const email=$("#loginEmail").value.trim().toL
 async function login(){const email=$("#loginEmail").value.trim().toLowerCase(),msg=$("#loginMsg"),btn=$("#loginBtn");if(email!=="raflicit29@gmail.com"){msg.textContent="Email admin tidak sesuai.";return}btn.disabled=true;msg.textContent="Mengirim Magic Link...";try{const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:new URL("admin.html",location.href).href,shouldCreateUser:false}});msg.textContent=error?"Gagal: "+error.message:"Magic Link dikirim. Periksa Inbox/Spam email."}catch(err){msg.textContent="Terjadi kesalahan: "+err.message}finally{btn.disabled=false}}
 async function resetPassword(){const email=$("#loginEmail").value.trim().toLowerCase(),msg=$("#loginMsg"),btn=$("#resetBtn");if(email!=="raflicit29@gmail.com"){msg.textContent="Masukkan email admin yang benar.";$("#loginEmail").focus();return}btn.disabled=true;msg.textContent="Mengirim email reset password...";try{const resetUrl=new URL("reset-password.html",location.href).href;const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:resetUrl});msg.textContent=error?"Gagal mengirim reset: "+error.message:"Email reset dikirim. Buka email terbaru, lalu klik tautannya."}catch(err){msg.textContent="Terjadi kesalahan: "+err.message}finally{btn.disabled=false}}
 async function loadCats(){const {data,error}=await sb.from("categories").select("id,name").eq("active",true).order("sort_order");if(error){alert("Gagal memuat kategori: "+error.message);return}$("#category").innerHTML=(data||[]).map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("")}
-async function loadProducts(){const {data,error}=await sb.from("products").select("*,categories(name)").order("created_at",{ascending:false});if(error){$("#list").innerHTML=`<div class="empty">${esc(error.message)}</div>`;return}const products=data||[];$("#pCount").textContent=products.length;$("#sCount").textContent=products.reduce((sum,p)=>sum+Number(p.stock||0),0);$("#fCount").textContent=products.filter(p=>p.flash_sale).length;$("#list").innerHTML=products.length?products.map(p=>`<div class="admin-item"><div><b>${esc(p.name)}</b><small>${esc(p.categories?.name||"Hardware")} • Stok ${Number(p.stock)||0} • ${fmtAdmin(p.price)} • <strong>${statusLabels[p.product_status||"ready"]||"READY"}</strong></small></div><div class="admin-actions"><span class="mini ${p.active?"on":"off"}">${p.active?"AKTIF":"NONAKTIF"}</span><button class="btn dark smallbtn" onclick="editProduct('${esc(p.id)}')">Edit</button><button class="btn gold smallbtn" onclick="deleteProduct('${esc(p.id)}')">Hapus</button></div></div>`).join(""):'<div class="empty">Belum ada produk.</div>'}
+let productCache=[];
+function renderProducts(){
+ const host=$("#list");if(!host)return;
+ const term=($("#productSearch")?.value||"").trim().toLowerCase();
+ const category=$("#productCategoryFilter")?.value||"";
+ const stockFilter=$("#productStockFilter")?.value||"";
+ const filtered=productCache.filter(p=>{
+  const cat=p.categories?.name||"Hardware";
+  const matchesText=!term||(String(p.name||"").toLowerCase().includes(term)||cat.toLowerCase().includes(term));
+  const matchesCategory=!category||String(p.category_id)===category;
+  const qty=Number(p.stock)||0;
+  const matchesStock=!stockFilter||(stockFilter==="available"&&qty>3)||(stockFilter==="low"&&qty>0&&qty<=3)||(stockFilter==="empty"&&qty===0);
+  return matchesText&&matchesCategory&&matchesStock;
+ });
+ const meta=$("#productResultMeta");if(meta)meta.textContent="Menampilkan "+filtered.length+" dari "+productCache.length+" produk";
+ if(!filtered.length){host.innerHTML='<div class="empty">Tidak ada barang yang cocok dengan pencarian atau filter.</div>';return}
+ const groups=new Map();
+ filtered.forEach(p=>{const name=p.categories?.name||"Lainnya";if(!groups.has(name))groups.set(name,[]);groups.get(name).push(p)});
+ host.innerHTML=[...groups.entries()].map(([name,items])=>{
+  const total=items.reduce((n,p)=>n+(Number(p.stock)||0),0);
+  return '<details class="inventory-category" open><summary><span><b>'+esc(name)+'</b><small>'+items.length+' barang · '+total+' unit stok</small></span><i>'+items.length+' item</i></summary><div class="inventory-category-items">'+items.map(p=>{
+   const qty=Number(p.stock)||0,stockClass=qty===0?"stock-empty":qty<=3?"stock-low":"stock-good";
+   return '<article class="admin-item inventory-product"><div class="inventory-product-main"><b>'+esc(p.name)+'</b><small>Harga: '+fmtAdmin(p.price)+' · Status: '+esc(statusLabels[p.product_status||"ready"]||"READY")+'</small><div class="inventory-tags"><span class="'+stockClass+'">Stok '+qty+'</span><span class="mini '+(p.active?"on":"off")+'">'+(p.active?"TAMPIL DI TOKO":"DISEMBUNYIKAN")+'</span>'+(p.flash_sale?'<span class="inventory-promo">FLASH SALE</span>':"")+'</div></div><div class="admin-actions"><button class="btn dark smallbtn" type="button" onclick="editProduct(\''+esc(p.id)+'\')">Edit barang</button><button class="btn gold smallbtn" type="button" onclick="deleteProduct(\''+esc(p.id)+'\')">Hapus</button></div></article>';
+  }).join("")+'</div></details>';
+ }).join("");
+}
+async function loadProducts(){
+ const {data,error}=await sb.from("products").select("*,categories(name)").order("created_at",{ascending:false});
+ if(error){$("#list").innerHTML='<div class="empty">'+esc(error.message)+'</div>';return}
+ productCache=data||[];
+ $("#pCount").textContent=productCache.length;
+ $("#sCount").textContent=productCache.reduce((sum,p)=>sum+Number(p.stock||0),0);
+ $("#fCount").textContent=productCache.filter(p=>p.flash_sale).length;
+ const filter=$("#productCategoryFilter");
+ if(filter){const current=filter.value;const cats=[...new Map(productCache.map(p=>[String(p.category_id),{id:p.category_id,name:p.categories?.name||"Lainnya"}])).values()].sort((a,b)=>a.name.localeCompare(b.name,"id"));filter.innerHTML='<option value="">Semua kategori</option>'+cats.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join("");filter.value=current}
+ renderProducts();
+}
+$("#productSearch")?.addEventListener("input",renderProducts);
+$("#productCategoryFilter")?.addEventListener("change",renderProducts);
+$("#productStockFilter")?.addEventListener("change",renderProducts);
+$("#refreshProducts")?.addEventListener("click",loadProducts);
 function esc(s){return String(s??"").replace(/[&<>'"]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"}[m]))}
 function resetForm(){editingId=null;$("#formTitle").textContent="Tambah Produk";$("#saveBtn").textContent="+ Simpan Produk";$("#cancelBtn").style.display="none";$("#form").reset();$("#active").checked=true;$("#status").value="ready"}
 async function editProduct(id){const {data,error}=await sb.from("products").select("*").eq("id",id).single();if(error){alert(error.message);return}editingId=id;$("#formTitle").textContent="Edit Produk";$("#saveBtn").textContent="Simpan Perubahan";$("#cancelBtn").style.display="inline-flex";const hasPromo=Number(data.old_price)>0;const normalPrice=hasPromo?Math.max(Number(data.price),Number(data.old_price)):Number(data.price);const promoPrice=hasPromo?Math.min(Number(data.price),Number(data.old_price)):"";$("#name").value=data.name??"";$("#price").value=normalPrice;$("#promo").value=promoPrice;$("#stock").value=data.stock??"";$("#image").value=data.image_url??"";$("#category").value=data.category_id;$("#flash").checked=!!data.flash_sale;$("#active").checked=data.active!==false;$("#status").value=data.product_status||"ready";$("#start").value=data.promo_start?new Date(data.promo_start).toISOString().slice(0,16):"";$("#end").value=data.promo_end?new Date(data.promo_end).toISOString().slice(0,16):"";window.scrollTo({top:0,behavior:"smooth"})}
