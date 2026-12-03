@@ -123,3 +123,6 @@ footer a{color:#8bdfff}
 .cart-checkout:disabled{opacity:.4;cursor:not-allowed}
 body.cart-lock{overflow:hidden}
 @media(max-width:560px){.cart-dock{right:14px;bottom:14px}.cart-fab{padding:12px 15px}.product-actions{grid-template-columns:1fr}.cart-head{padding:19px}.cart-items{padding:12px 18px}}
+
+.spec-tags{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 2px}
+.spec-tags span{padding:4px 7px;border:1px solid #29496d;border-radius:6px;background:#101f35;color:#9bdff3;font-size:9px;font-weight:800;letter-spacing:.3px}
