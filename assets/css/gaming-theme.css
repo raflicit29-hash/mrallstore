@@ -78,3 +78,14 @@ footer a{color:#8bdfff}
 @media(prefers-reduced-motion:reduce){.hero-visual img{animation:none}.gaming-cta{transition:none}}
 
 .category-card{position:relative;min-height:145px;padding:20px;overflow:hidden;text-align:left;transition:.22s}.category-card:after{content:"";position:absolute;width:105px;height:105px;right:-28px;top:-30px;border:1px solid #27d9ff24;border-radius:50%;box-shadow:0 0 0 14px #8265ff08,0 0 0 30px #27d9ff06}.category-card .category-icon{width:44px;height:44px;display:grid;place-items:center;margin:0 0 16px;border:1px solid #2f6a91;border-radius:12px;background:linear-gradient(145deg,#142c49,#211b48);color:#57e5ff;font-size:25px;font-weight:900;text-shadow:0 0 18px #27d9ff66}.category-card b{font-size:14px;letter-spacing:.2px}.category-card .category-arrow{position:absolute;right:18px;bottom:18px;color:#7d8fba;font-style:normal}.category-card:hover .category-icon{border-color:#27d9ff;box-shadow:0 0 20px #27d9ff25}
+
+.product-pic{min-height:220px}
+.product-pic>img{position:relative;z-index:2}
+.product-fallback{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#1a3860 0,#101a32 48%,#0a1020 100%)}
+.product-fallback[hidden]{display:none}
+.product-placeholder{position:relative;width:100%;height:100%;min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#47dcff;overflow:hidden}
+.product-placeholder:before{content:"";position:absolute;width:190px;height:190px;border:1px solid #3b8dca36;border-radius:50%;box-shadow:0 0 0 16px #6c5aff0a,0 0 0 34px #27d9ff08}
+.product-placeholder:after{content:"";position:absolute;inset:0;background:linear-gradient(135deg,transparent 45%,#27d9ff0b 50%,transparent 55%);pointer-events:none}
+.product-placeholder svg{position:relative;z-index:1;width:65%;max-width:190px;height:145px;filter:drop-shadow(0 0 14px #27d9ff40)}
+.product-placeholder small{position:relative;z-index:1;margin-top:5px;color:#7698c7;font-size:8px;letter-spacing:2px;font-weight:800}
+.product-placeholder.kind-hdd{color:#61dfff}.product-placeholder.kind-ssd{color:#9b8aff}.product-placeholder.kind-ram{color:#65e6ca}.product-placeholder.kind-laptop{color:#65d5ff}.product-placeholder.kind-gpu{color:#b17aff}.product-placeholder.kind-motherboard{color:#8e9dff}.product-placeholder.kind-cpu{color:#68e5ef}.product-placeholder.kind-monitor{color:#7ab8ff}.product-placeholder.kind-peripheral{color:#ce8cff}.product-placeholder.kind-pc{color:#63e1ff}
