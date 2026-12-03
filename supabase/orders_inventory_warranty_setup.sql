@@ -351,7 +351,9 @@ $$;
 
 -- No direct public table writes. The public checkout path is the validated RPC above.
 revoke all on public.orders, public.order_items, public.inventory_movements, public.warranties from anon, authenticated;
-grant select on public.orders, public.order_items, public.inventory_movements, public.warranties to authenticated;
+grant select on public.orders, public.order_items, public.inventory_movements to authenticated;
+grant select, insert, update, delete on public.warranties to authenticated;
+grant usage, select on sequence public.warranties_id_seq to authenticated;
 
 revoke all on function public.mr_all_create_order(text, text, jsonb, text, text) from public;
 grant execute on function public.mr_all_create_order(text, text, jsonb, text, text) to anon, authenticated;
