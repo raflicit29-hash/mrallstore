@@ -15,8 +15,36 @@ function openCart(){document.querySelector("#cartOverlay").hidden=false;document
 function closeCart(){document.querySelector("#cartOverlay").hidden=true;document.body.classList.remove("cart-lock")}
 document.addEventListener("click",e=>{const add=e.target.closest("[data-cart-add]");if(add){addToCart(add.dataset.cartAdd);return}const plus=e.target.closest("[data-cart-plus]");if(plus){addToCart(plus.dataset.cartPlus);return}const minus=e.target.closest("[data-cart-minus]");if(minus){const item=cart[minus.dataset.cartMinus];if(item){item.qty--;if(item.qty<=0)delete cart[minus.dataset.cartMinus];renderCart()}return}const remove=e.target.closest("[data-cart-remove]");if(remove){delete cart[remove.dataset.cartRemove];renderCart()}});
 document.querySelector("#cartOpen").addEventListener("click",openCart);document.querySelector("#cartClose").addEventListener("click",closeCart);document.querySelector("#cartOverlay").addEventListener("click",e=>{if(e.target.id==="cartOverlay")closeCart()});document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCart()});
-document.querySelector("#cartCheckout").addEventListener("click",()=>{const entries=Object.values(cart);if(!entries.length)return;const lines=entries.map((x,i)=>`${i+1}. ${x.product.name} — ${x.qty} x ${fmt(x.product.price)} = ${fmt(x.qty*Number(x.product.price))}`);const total=entries.reduce((n,x)=>n+x.qty*Number(x.product.price),0);const message="Halo MR ALL IN, saya mau checkout:\\n\\n"+lines.join("\\n")+"\\n\\nEstimasi total: "+fmt(total)+"\\nMohon konfirmasi stok, ongkir, dan pembayaran. Terima kasih.";window.open("https://wa.me/"+MR_ALL_WA+"?text="+encodeURIComponent(message),"_blank","noopener")});
-renderCart();
+document.querySelector("#checkoutForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const entries=Object.values(cart);
+  if(!entries.length)return;
+  const name=document.querySelector("#checkoutName").value.trim();
+  const phone=document.querySelector("#checkoutPhone").value.trim();
+  const note=document.querySelector("#checkoutNote").value.trim();
+  const status=document.querySelector("#checkoutStatus");
+  const button=document.querySelector("#cartCheckout");
+  const result=document.querySelector("#checkoutResult");
+  if(name.length<1||phone.length<6){status.textContent="Nama dan nomor WhatsApp wajib diisi.";return}
+  button.disabled=true;button.textContent="Menyimpan pesanan...";status.textContent="Memeriksa harga dan stok di database...";
+  result.hidden=true;
+  try{
+    const payload=entries.map(x=>({product_id:Number(x.product.id),quantity:x.qty}));
+    const {data,error}=await sb.rpc("mr_all_create_order",{
+      p_customer_name:name,p_customer_phone:phone,p_items:payload,p_customer_note:note||null,p_customer_email:null
+    });
+    if(error)throw error;
+    const order=Array.isArray(data)?data[0]:data;
+    if(!order?.order_number)throw new Error("Pesanan tersimpan tetapi nomor pesanan tidak terbaca. Hubungi admin.");
+    const lines=entries.map((x,i)=>`${i+1}. ${x.product.name} — ${x.qty} x ${fmt(x.product.price)}`);
+    const message="Halo MR ALL IN, saya sudah membuat pesanan "+order.order_number+".\\nNama: "+name+"\\nNo. WA: "+phone+"\\n\\n"+lines.join("\\n")+"\\n\\nTotal: "+fmt(order.order_total)+"\\nMohon konfirmasi pesanan ini. Terima kasih.";
+    const waUrl="https://wa.me/"+MR_ALL_WA+"?text="+encodeURIComponent(message);
+    cart={};renderCart();document.querySelector("#checkoutForm").reset();
+    result.innerHTML='<strong>Pesanan berhasil dibuat!</strong><p>Nomor pesanan: <b>'+safeText(order.order_number)+'</b></p><p>Status: MENUNGGU KONFIRMASI</p><a href="'+waUrl+'" target="_blank" rel="noopener">Kirim detail ke WhatsApp MR ALL IN ↗</a>';
+    result.hidden=false;status.textContent="Pesanan berhasil tersimpan di database.";
+  }catch(err){status.textContent="Gagal membuat pesanan: "+(err.message||"Terjadi kesalahan")}
+  finally{button.textContent="Buat Pesanan ↗";button.disabled=Object.keys(cart).length===0}
+});renderCart();
 async function load(){const {data,error}=await sb.from("products").select("*,categories(name)").eq("active",true).order("created_at",{ascending:false});if(error){document.querySelector("#products").innerHTML=`<div class="empty">Gagal memuat produk: ${error.message}</div>`;return}all=(data||[]).map(p=>({...p,category:p.categories?.name||"Hardware"}));renderCats();render();document.querySelector("#waHero").href="https://wa.me/"+MR_ALL_WA+"?text="+encodeURIComponent("Halo MR ALL IN, saya mau konsultasi hardware.");}
 function renderCats(){const cats=[...new Set(all.map(p=>p.category))];document.querySelector("#catBar").innerHTML=`<button class="cat active" data-c="">Semua</button>`+cats.map(c=>`<button class="cat" data-c="${c}">${c}</button>`).join("");document.querySelectorAll(".cat").forEach(b=>b.onclick=()=>{activeCat=b.dataset.c;document.querySelectorAll(".cat").forEach(x=>x.classList.remove("active"));b.classList.add("active");render()});const categoryIcon=c=>{const s=String(c).toLowerCase();if(s.includes("ssd"))return "▰";if(s.includes("hdd")||s.includes("hard"))return "◉";if(s.includes("ram"))return "▥";if(s.includes("vga")||s.includes("gpu"))return "▧";if(s.includes("laptop"))return "▰";if(s.includes("mother"))return "▦";if(s.includes("pc")||s.includes("komputer"))return "▣";return "⌘"};document.querySelector("#categoryCards").innerHTML=cats.map(c=>`<button class="category-card" onclick="activeCat='${c}';document.querySelectorAll('.cat').forEach(x=>x.classList.toggle('active',x.dataset.c==='${c}'));render()"><span class="category-icon">${categoryIcon(c)}</span><b>${c}</b><small>${all.filter(p=>p.category===c).length} produk</small><i class="category-arrow">↗</i></button>`).join("")}function render(){const q=document.querySelector("#search").value.toLowerCase();const arr=all.filter(p=>(!activeCat||p.category===activeCat)&&(String(p.name||"")+" "+String(p.category||"")).toLowerCase().includes(q));document.querySelector("#products").innerHTML=arr.length?arr.map(card).join(""):`<div class="empty">Produk tidak ditemukan.</div>`;const fs=all.filter(flash);document.querySelector("#flash").innerHTML=fs.length?fs.map(card).join(""):`<div class="empty">Belum ada Flash Sale aktif.</div>`;document.querySelector("#resultCount").textContent=`${arr.length} produk`;tick(fs)}
 function tick(fs){if(!fs.length){document.querySelector("#countdown").textContent="SIAPKAN PROMO";return}const end=new Date(Math.min(...fs.map(x=>new Date(x.promo_end).getTime())));clearInterval(window._timer);window._timer=setInterval(()=>{let d=end-Date.now();if(d<=0){clearInterval(window._timer);load();return}let h=String(Math.floor(d/36e5)).padStart(2,"0"),m=String(Math.floor(d%36e5/6e4)).padStart(2,"0"),s=String(Math.floor(d%6e4/1e3)).padStart(2,"0");document.querySelector("#countdown").textContent=`${h}:${m}:${s}`},1000)}
