@@ -41,11 +41,14 @@ where tc.constraint_schema='public'
 
 union all
 
-select 'RLS_POLICY',
-       c.relname||'.'||pol.polname,
-       'command='||pol.polcmd::text||
-       '; using='||coalesce(pg_get_expr(pol.polqual,pol.polrelid),'')||
-       '; with_check='||coalesce(pg_get_expr(pol.polwithcheck,pol.polrelid),'')
+select
+       'RLS_POLICY'::text as section,
+       c.relname||'.'||pol.polname as object_name,
+       concat(
+         'command=', pol.polcmd,
+         '; using=', coalesce(pg_get_expr(pol.polqual,pol.polrelid),''),
+         '; with_check=', coalesce(pg_get_expr(pol.polwithcheck,pol.polrelid),'')
+       ) as details
 from pg_class c
 join pg_namespace n on n.oid=c.relnamespace
 join pg_policy pol on pol.polrelid=c.oid
