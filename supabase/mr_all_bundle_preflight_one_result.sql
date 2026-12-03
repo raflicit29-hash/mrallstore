@@ -43,7 +43,7 @@ union all
 
 select 'RLS_POLICY',
        c.relname||'.'||pol.polname,
-       'command='||pol.polcmd||
+       'command='||pol.polcmd::text||
        '; using='||coalesce(pg_get_expr(pol.polqual,pol.polrelid),'')||
        '; with_check='||coalesce(pg_get_expr(pol.polwithcheck,pol.polrelid),'')
 from pg_class c
