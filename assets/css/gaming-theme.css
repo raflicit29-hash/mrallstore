@@ -145,3 +145,5 @@ body.cart-lock{overflow:hidden}
 .order-note{font-size:11px;color:#b6c5dc}
 .order-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
 @media(max-width:560px){.order-top,.order-bottom{align-items:flex-start}.order-top{flex-direction:column}.order-state{text-align:left}.order-line{font-size:10px}}
+
+.order-tracking-section{max-width:760px;margin:0 auto}.tracking-form{padding:22px;border:1px solid #2a456b;border-radius:14px;background:#10172a}.tracking-form .cart-checkout{margin-top:5px}.tracking-form #trackOrderStatus{min-height:18px}
