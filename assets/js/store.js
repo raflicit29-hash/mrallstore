@@ -37,7 +37,7 @@ document.querySelector("#checkoutForm").addEventListener("submit",async e=>{
     const order=Array.isArray(data)?data[0]:data;
     if(!order?.order_number)throw new Error("Pesanan tersimpan tetapi nomor pesanan tidak terbaca. Hubungi admin.");
     const lines=entries.map((x,i)=>`${i+1}. ${x.product.name} — ${x.qty} x ${fmt(x.product.price)}`);
-    const message="Halo MR ALL IN, saya sudah membuat pesanan "+order.order_number+".\\nNama: "+name+"\\nNo. WA: "+phone+"\\n\\n"+lines.join("\\n")+"\\n\\nTotal: "+fmt(order.order_total)+"\\nMohon konfirmasi pesanan ini. Terima kasih.";
+    const message="Halo MR ALL IN, saya sudah membuat pesanan "+order.order_number+".\nNama: "+name+"\nNo. WA: "+phone+"\n\n"+lines.join("\n")+"\n\nTotal: "+fmt(order.order_total)+"\nMohon konfirmasi pesanan ini. Terima kasih.";
     const waUrl="https://wa.me/"+MR_ALL_WA+"?text="+encodeURIComponent(message);
     cart={};renderCart();document.querySelector("#checkoutForm").reset();
     result.innerHTML='<strong>Pesanan berhasil dibuat!</strong><p>Nomor pesanan: <b>'+safeText(order.order_number)+'</b></p><p>Status: MENUNGGU KONFIRMASI</p><a href="'+waUrl+'" target="_blank" rel="noopener">Kirim detail ke WhatsApp MR ALL IN ↗</a>';
