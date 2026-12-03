@@ -8,23 +8,23 @@
 <title>MR ALL IN — Tech Marketplace</title>
 <link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/sell.css">
 </head>
 <body>
 <div class="topline">⚡ MR ALL IN — HARDWARE • RENTAL • SOLUTION <span>Ready Stock • Fast Response</span></div>
 <header class="header">
   <a class="logo" href="./"><strong>MR</strong><div>ALL IN<small>ALL RENTAL SOLUTIONS</small></div></a>
   <div class="searchbox"><span>⌕</span><input id="search" placeholder="Cari VGA, SSD, Ryzen, RAM..." autocomplete="off"></div>
-  <nav><a href="#kategori">Kategori</a><a href="#promo">Promo</a><a href="admin.html">⚙ Admin</a></nav>
+  <nav><a href="#kategori">Kategori</a><a href="#promo">Promo</a><a href="#jual">Jual Barang</a><a href="admin.html">⚙ Admin</a></nav>
 </header>
 <div class="catbar"><div id="catBar"></div></div>
-
 <main>
 <section class="hero">
   <div class="hero-copy">
     <div class="kicker">MR ALL IN <i>•</i> TECH MARKETPLACE</div>
     <h1>Upgrade.<br><em>Tanpa ragu.</em></h1>
     <p>Hardware pilihan untuk gaming, kerja, editing, server, dan kebutuhan rental. Harga jelas, stok nyata.</p>
-    <div class="hero-actions"><a class="btn gold" href="#produk">Belanja Sekarang <b>→</b></a><a class="btn dark" id="waHero" target="_blank">WhatsApp ↗</a></div>
+    <div class="hero-actions"><a class="btn gold" href="#produk">Belanja Sekarang <b>→</b></a><a class="btn dark" id="waHero" target="_blank" rel="noopener">WhatsApp ↗</a></div>
     <div class="trust"><span>✓ Stok terupdate</span><span>✓ Cek kondisi</span><span>✓ Konsultasi</span></div>
   </div>
   <div class="hero-art" aria-hidden="true">
@@ -32,26 +32,37 @@
     <div class="spec s1">PERFORMANCE<br><b>READY</b></div><div class="spec s2">HARDWARE<br><b>SELECTED</b></div>
   </div>
 </section>
-
 <section id="promo" class="flash section">
   <div class="section-title"><div><small>LIMITED TIME</small><h2>🔥 Flash Sale</h2><p>Harga spesial untuk waktu terbatas.</p></div><div class="timer"><label>BERAKHIR DALAM</label><strong id="countdown">--:--:--</strong></div></div>
   <div id="flash" class="product-grid"></div>
 </section>
-
 <section id="kategori" class="section">
   <div class="section-title"><div><small>EXPLORE HARDWARE</small><h2>Kategori Pilihan</h2></div></div>
   <div id="categoryCards" class="category-grid"></div>
 </section>
-
 <section id="produk" class="section">
   <div class="section-title"><div><small>MR ALL IN STORE</small><h2>Produk Terbaru</h2></div><span id="resultCount" class="muted"></span></div>
   <div id="products" class="product-grid"></div>
 </section>
+<section id="jual" class="section sell-section">
+  <div class="sell-intro"><small>TRADE IN • BUYBACK</small><h2>Jual Barang ke <em>MR ALL</em></h2><p>Punya laptop, PC, HDD, SSD, RAM, atau sparepart bekas? Kirim detail dan foto barang. Tim MR ALL akan memeriksa lalu menghubungi kamu untuk memberikan penawaran harga.</p><div class="sell-points"><span>✓ Gratis pengajuan</span><span>✓ Harga melalui penawaran</span><span>✓ Tidak wajib menjual</span></div></div>
+  <form id="sellForm" class="sell-form">
+    <label>Nama kamu<input name="customer_name" required maxlength="80" placeholder="Nama lengkap"></label>
+    <label>Nomor WhatsApp kamu<input name="customer_phone" required inputmode="tel" maxlength="20" placeholder="08xxxxxxxxxx"></label>
+    <label>Nama barang<input name="item_name" required maxlength="120" placeholder="Contoh: HDD WD Blue 1TB"></label>
+    <div class="sell-two"><label>Kategori<select name="category" required><option value="">Pilih kategori</option><option>Laptop</option><option>PC / Komputer</option><option>HDD</option><option>SSD</option><option>RAM</option><option>VGA</option><option>Motherboard</option><option>Sparepart</option><option>Lainnya</option></select></label><label>Kondisi<select name="condition" required><option value="">Pilih kondisi</option><option>Normal / sehat</option><option>Bekas normal</option><option>Ada kerusakan / minus</option><option>Belum dites</option></select></label></div>
+    <label>Detail barang<textarea name="description" rows="3" maxlength="1000" placeholder="Spesifikasi, kelengkapan, minus, dan kondisi barang..."></textarea></label>
+    <label>Foto barang <span class="sell-hint">(wajib, maksimal 5 foto; JPG/PNG/WebP, maks. 5 MB per foto)</span><input name="photos" id="sellPhotos" type="file" accept="image/jpeg,image/png,image/webp" multiple required></label>
+    <p id="sellStatus" class="sell-status" role="status" aria-live="polite"></p>
+    <button class="btn gold sell-submit" type="submit">Kirim Pengajuan & WhatsApp ↗</button>
+    <small class="sell-privacy">Foto dan detail digunakan untuk memeriksa barang serta menyiapkan penawaran harga.</small>
+  </form>
+</section>
 </main>
-
-<footer><div class="footer-brand">MR ALL IN</div><p>All Rental Solutions • Hardware • Gaming • Workstation</p><small>© MR ALL IN</small></footer>
+<footer><div class="footer-brand">MR ALL IN</div><p>All Rental Solutions • Hardware • Gaming • Workstation</p><p><a href="https://wa.me/6287713538205" target="_blank" rel="noopener">WhatsApp MR ALL: 0877-1353-8205</a></p><small>© MR ALL IN</small></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/js/supabase.js"></script>
 <script src="assets/js/store.js"></script>
+<script src="assets/js/sell.js"></script>
 </body>
 </html>
