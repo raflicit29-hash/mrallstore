@@ -66,6 +66,16 @@
 </section>
 
 </main>
+<div class="cart-dock">
+  <button id="cartOpen" class="cart-fab" type="button" aria-label="Buka keranjang">🛒 <span>Keranjang</span> <b id="cartCount">0</b></button>
+</div>
+<div id="cartOverlay" class="cart-overlay" hidden>
+  <section class="cart-panel" role="dialog" aria-modal="true" aria-labelledby="cartTitle">
+    <div class="cart-head"><div><small>MR ALL IN CHECKOUT</small><h2 id="cartTitle">Keranjang Belanja</h2></div><button id="cartClose" class="cart-close" type="button" aria-label="Tutup keranjang">×</button></div>
+    <div id="cartItems" class="cart-items"><p class="cart-empty">Keranjang masih kosong. Yuk pilih hardware!</p></div>
+    <div class="cart-summary"><div><span>Total belanja</span><strong id="cartTotal">Rp0</strong></div><small>Harga dan ketersediaan akan dikonfirmasi kembali oleh admin MR ALL IN.</small><button id="cartCheckout" type="button" class="cart-checkout" disabled>Checkout via WhatsApp ↗</button></div>
+  </section>
+</div>
 <footer><div class="footer-brand">MR ALL IN</div><p>All Rental Solutions • Hardware • Gaming • Workstation</p><p><a href="https://wa.me/6287713538205" target="_blank" rel="noopener">WhatsApp MR ALL: 0877-1353-8205</a></p><small>© MR ALL IN</small></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="assets/js/supabase.js"></script>
