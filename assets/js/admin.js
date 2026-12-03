@@ -41,10 +41,22 @@ async function loadOrders(){
   const ids=orders.map(o=>o.id);
   const {data:items,error:itemError}=await withAdminTimeout(sb.from("order_items").select("id,order_id,product_name,unit_price,quantity,line_total").in("order_id",ids), "Permintaan tabel order_items");
   if(itemError)throw itemError;
+  const itemIds=(items||[]).map(i=>i.id);
+  let warranties=[];
+  if(itemIds.length){
+   const {data:warrantyData,error:warrantyError}=await withAdminTimeout(sb.from("warranties").select("id,order_item_id,warranty_months,serial_number,start_date,end_date,status").in("order_item_id",itemIds),"Permintaan data garansi");
+   if(warrantyError)throw warrantyError;
+   warranties=warrantyData||[];
+  }
+  const warrantyByItem=Object.fromEntries(warranties.map(w=>[String(w.order_item_id),w]));
   const byOrder={};
   (items||[]).forEach(item=>(byOrder[item.order_id]??=[]).push(item));
   host.innerHTML=orders.map(o=>{
-   const lines=(byOrder[o.id]||[]).map(i=>'<div class="order-line"><span>'+esc(i.product_name)+' × '+i.quantity+'</span><b>'+fmtAdmin(i.line_total)+'</b></div>').join("");
+   const lines=(byOrder[o.id]||[]).map(i=>{
+    const w=warrantyByItem[String(i.id)];
+    const warrantyState=w?(w.status==="active"?"Aktif sampai "+(w.end_date||"—"):w.status==="void"?"Tanpa garansi":w.status):"Belum diatur";
+    return '<div class="order-line order-line-warranty"><span>'+esc(i.product_name)+' × '+i.quantity+'</span><b>'+fmtAdmin(i.line_total)+'</b><div class="warranty-controls"><small>Garansi: '+esc(warrantyState)+'</small><label>Bulan<input type="number" min="0" max="120" step="1" data-warranty-months="'+esc(i.id)+'" value="'+(w?Number(w.warranty_months):0)+'"></label><label>Serial (opsional)<input type="text" maxlength="120" data-warranty-serial="'+esc(i.id)+'" value="'+esc(w?.serial_number||"")+'"></label><button type="button" class="btn dark smallbtn" data-warranty-save="'+esc(i.id)+'">Simpan garansi</button></div></div>';
+   }).join("");
    const date=new Date(o.created_at).toLocaleString("id-ID");
    const actions=o.status==="pending"?'<button class="btn gold smallbtn" data-order-confirm="'+esc(o.id)+'">Konfirmasi & potong stok</button><button class="btn dark smallbtn" data-order-cancel="'+esc(o.id)+'">Batalkan</button>':(o.status==="confirmed"||o.status==="processing")?'<button class="btn dark smallbtn" data-order-cancel="'+esc(o.id)+'">Batalkan & kembalikan stok</button>':"";
    const workflow='<div class="order-workflow"><label>Status<select data-order-status="'+esc(o.id)+'" '+(o.status==="pending"?"disabled":"")+'>'+["pending","confirmed","processing","shipped","completed"].map(v=>'<option value="'+v+'" '+(o.status===v?"selected":"")+'>'+esc(orderStatusLabel[v])+'</option>').join("")+'</select></label><label>Pembayaran<select data-payment-status="'+esc(o.id)+'">'+["unpaid","pending","paid","refunded"].map(v=>'<option value="'+v+'" '+(o.payment_status===v?"selected":"")+'>'+esc(paymentStatusLabel[v])+'</option>').join("")+'</select></label><button type="button" class="btn gold smallbtn" data-order-update="'+esc(o.id)+'">Simpan status</button></div>';
@@ -57,6 +69,17 @@ async function loadOrders(){
 }
 $("#refreshOrders")?.addEventListener("click",loadOrders);
 document.addEventListener("click",async e=>{
+ const warrantyBtn=e.target.closest("[data-warranty-save]");
+ if(warrantyBtn){
+  const id=warrantyBtn.dataset.warrantySave;
+  const months=Number(document.querySelector('[data-warranty-months="'+CSS.escape(id)+'"]').value);
+  const serial=document.querySelector('[data-warranty-serial="'+CSS.escape(id)+'"]').value.trim();
+  if(!Number.isInteger(months)||months<0||months>120){alert("Garansi harus 0 sampai 120 bulan.");return}
+  warrantyBtn.disabled=true;
+  const {error}=await sb.rpc("mr_all_admin_save_warranty",{p_order_item_id:Number(id),p_warranty_months:months,p_serial_number:serial||null,p_start_date:new Date().toISOString().slice(0,10),p_note:null});
+  if(error)alert("Gagal menyimpan garansi: "+error.message);else alert("Data garansi tersimpan.");
+  await loadOrders();return;
+ }
  const updateBtn=e.target.closest("[data-order-update]");
  if(updateBtn){
   const id=updateBtn.dataset.orderUpdate;
