@@ -126,3 +126,22 @@ body.cart-lock{overflow:hidden}
 
 .spec-tags{display:flex;flex-wrap:wrap;gap:5px;margin:8px 0 2px}
 .spec-tags span{padding:4px 7px;border:1px solid #29496d;border-radius:6px;background:#101f35;color:#9bdff3;font-size:9px;font-weight:800;letter-spacing:.3px}
+
+/* MR ALL IN order checkout */
+.checkout-form{display:grid;gap:10px;margin-top:14px}
+.checkout-form label{display:grid;gap:5px;color:#c9d8f1;font-size:11px;font-weight:800}
+.checkout-form input,.checkout-form textarea{width:100%;padding:11px;border:1px solid #2a456b;border-radius:8px;background:#081020;color:#f1f6ff;font:inherit}
+.checkout-form input:focus,.checkout-form textarea:focus{outline:1px solid #27d9ff;border-color:#27d9ff}
+.checkout-form p{margin:0;color:#ffb6a6;font-size:11px;line-height:1.5}
+.checkout-result{margin-top:12px;padding:14px;border:1px solid #276b62;border-radius:10px;background:#102b2b;color:#d9fff4;font-size:12px;line-height:1.6}
+.checkout-result p{margin:5px 0}.checkout-result a{color:#79e9ff;font-weight:900}
+.order-card{padding:16px 0;border-bottom:1px solid #2a3449}
+.order-top,.order-bottom{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+.order-top>div{display:grid;gap:4px}.order-top b{color:#85eaff;font-size:14px}.order-top small,.order-bottom span{color:#8ea0bd;font-size:10px}
+.order-state{padding:6px 8px;border:1px solid #35547c;border-radius:7px;color:#9feaff;font-size:9px;font-weight:900;text-align:right}
+.order-lines{margin:12px 0;padding:10px 0;border-top:1px solid #263650;border-bottom:1px solid #263650}
+.order-line{display:flex;justify-content:space-between;gap:10px;padding:4px 0;color:#c8d7ed;font-size:11px}
+.order-line b,.order-bottom strong{color:#80eaff}
+.order-note{font-size:11px;color:#b6c5dc}
+.order-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:12px}
+@media(max-width:560px){.order-top,.order-bottom{align-items:flex-start}.order-top{flex-direction:column}.order-state{text-align:left}.order-line{font-size:10px}}
