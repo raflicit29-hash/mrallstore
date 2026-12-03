@@ -73,7 +73,18 @@
   <section class="cart-panel" role="dialog" aria-modal="true" aria-labelledby="cartTitle">
     <div class="cart-head"><div><small>MR ALL IN CHECKOUT</small><h2 id="cartTitle">Keranjang Belanja</h2></div><button id="cartClose" class="cart-close" type="button" aria-label="Tutup keranjang">×</button></div>
     <div id="cartItems" class="cart-items"><p class="cart-empty">Keranjang masih kosong. Yuk pilih hardware!</p></div>
-    <div class="cart-summary"><div><span>Total belanja</span><strong id="cartTotal">Rp0</strong></div><small>Harga dan ketersediaan akan dikonfirmasi kembali oleh admin MR ALL IN.</small><button id="cartCheckout" type="button" class="cart-checkout" disabled>Checkout via WhatsApp ↗</button></div>
+    <div class="cart-summary">
+      <div><span>Total belanja</span><strong id="cartTotal">Rp0</strong></div>
+      <small>Pesanan tercatat sebagai PENDING. Stok baru berkurang setelah admin mengonfirmasi.</small>
+      <form id="checkoutForm" class="checkout-form">
+        <label>Nama lengkap<input id="checkoutName" required maxlength="80" autocomplete="name" placeholder="Nama penerima"></label>
+        <label>Nomor WhatsApp<input id="checkoutPhone" required maxlength="20" inputmode="tel" autocomplete="tel" placeholder="08xxxxxxxxxx"></label>
+        <label>Catatan (opsional)<textarea id="checkoutNote" maxlength="500" rows="2" placeholder="Alamat/kecamatan atau catatan pesanan"></textarea></label>
+        <p id="checkoutStatus" role="status" aria-live="polite"></p>
+        <button id="cartCheckout" type="submit" class="cart-checkout" disabled>Buat Pesanan ↗</button>
+      </form>
+      <div id="checkoutResult" class="checkout-result" hidden></div>
+    </div>
   </section>
 </div>
 <footer><div class="footer-brand">MR ALL IN</div><p>All Rental Solutions • Hardware • Gaming • Workstation</p><p><a href="https://wa.me/6287713538205" target="_blank" rel="noopener">WhatsApp MR ALL: 0877-1353-8205</a></p><small>© MR ALL IN</small></footer>
