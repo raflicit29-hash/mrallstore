@@ -42,11 +42,11 @@ async function loadOrders(){
   const {data:items,error:itemError}=await withAdminTimeout(sb.from("order_items").select("id,order_id,product_name,unit_price,quantity,line_total").in("order_id",ids), "Permintaan tabel order_items");
   if(itemError)throw itemError;
   const itemIds=(items||[]).map(i=>i.id);
-  let warranties=[];
+  let warranties=[],warrantyReady=true;
   if(itemIds.length){
    const {data:warrantyData,error:warrantyError}=await withAdminTimeout(sb.from("warranties").select("id,order_item_id,warranty_months,serial_number,start_date,end_date,status").in("order_item_id",itemIds),"Permintaan data garansi");
-   if(warrantyError)throw warrantyError;
-   warranties=warrantyData||[];
+   if(warrantyError){warrantyReady=false;console.warn("Data garansi belum tersedia:",warrantyError.message)}
+   else warranties=warrantyData||[];
   }
   const warrantyByItem=Object.fromEntries(warranties.map(w=>[String(w.order_item_id),w]));
   const byOrder={};
@@ -59,7 +59,7 @@ async function loadOrders(){
    }).join("");
    const date=new Date(o.created_at).toLocaleString("id-ID");
    const actions=o.status==="pending"?'<button class="btn gold smallbtn" data-order-confirm="'+esc(o.id)+'">Konfirmasi & potong stok</button><button class="btn dark smallbtn" data-order-cancel="'+esc(o.id)+'">Batalkan</button>':(o.status==="confirmed"||o.status==="processing")?'<button class="btn dark smallbtn" data-order-cancel="'+esc(o.id)+'">Batalkan & kembalikan stok</button>':"";
-   const workflow='<div class="order-workflow"><label>Status<select data-order-status="'+esc(o.id)+'" '+(o.status==="pending"?"disabled":"")+'>'+["pending","confirmed","processing","shipped","completed"].map(v=>'<option value="'+v+'" '+(o.status===v?"selected":"")+'>'+esc(orderStatusLabel[v])+'</option>').join("")+'</select></label><label>Pembayaran<select data-payment-status="'+esc(o.id)+'">'+["unpaid","pending","paid","refunded"].map(v=>'<option value="'+v+'" '+(o.payment_status===v?"selected":"")+'>'+esc(paymentStatusLabel[v])+'</option>').join("")+'</select></label><button type="button" class="btn gold smallbtn" data-order-update="'+esc(o.id)+'">Simpan status</button></div>';
+   const workflow=o.status==="cancelled"?"":'<div class="order-workflow"><label>Status<select data-order-status="'+esc(o.id)+'" '+(o.status==="pending"?"disabled":"")+'>'+["pending","confirmed","processing","shipped","completed"].map(v=>'<option value="'+v+'" '+(o.status===v?"selected":"")+'>'+esc(orderStatusLabel[v])+'</option>').join("")+'</select></label><label>Pembayaran<select data-payment-status="'+esc(o.id)+'">'+["unpaid","pending","paid","refunded"].map(v=>'<option value="'+v+'" '+(o.payment_status===v?"selected":"")+'>'+esc(paymentStatusLabel[v])+'</option>').join("")+'</select></label><button type="button" class="btn gold smallbtn" data-order-update="'+esc(o.id)+'">Simpan status</button></div>';
    const phone=String(o.customer_phone||"").replace(/[^0-9]/g,"");
    return '<article class="order-card"><div class="order-top"><div><b>'+esc(o.order_number)+'</b><small>'+esc(o.customer_name)+' • '+esc(o.customer_phone)+'</small><small>'+esc(date)+'</small></div><span class="order-state">'+esc(orderStatusLabel[o.status]||o.status)+'</span></div><div class="order-lines">'+lines+'</div><div class="order-bottom"><span>Pembayaran: '+esc(o.payment_status)+'</span><strong>'+fmtAdmin(o.total)+'</strong></div>'+(o.customer_note?'<p class="order-note">Catatan: '+esc(o.customer_note)+'</p>':"")+'<div class="order-actions">'+actions+'<a href="https://wa.me/'+phone+'?text='+encodeURIComponent("Halo "+o.customer_name+", terkait pesanan "+o.order_number+" dari MR ALL IN.")+'" target="_blank" rel="noopener" class="btn dark smallbtn">WhatsApp pelanggan ↗</a></div>'+workflow+'</article>';
   }).join("");
