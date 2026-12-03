@@ -15,34 +15,27 @@
 <header class="header">
   <a class="logo" href="./"><strong>MR</strong><div>ALL IN<small>ALL RENTAL SOLUTIONS</small></div></a>
   <div class="searchbox"><span>⌕</span><input id="search" placeholder="Cari VGA, SSD, Ryzen, RAM..." autocomplete="off"></div>
-  <nav><a href="#kategori">Kategori</a><a href="#promo">Promo</a><a href="#jual">Jual Barang</a><a href="admin.html">⚙ Admin</a></nav>
+  <nav><a href="#produk">Beli Barang</a><a href="#jual">Jual Barang</a><a href="#kategori">Kategori</a><a href="admin.html">⚙ Admin</a></nav>
 </header>
 <div class="catbar"><div id="catBar"></div></div>
 <main>
-<section class="hero">
+<section class="hero marketplace-hero">
   <div class="hero-copy">
     <div class="kicker">MR ALL IN <i>•</i> TECH MARKETPLACE</div>
-    <h1>Upgrade.<br><em>Tanpa ragu.</em></h1>
-    <p>Hardware pilihan untuk gaming, kerja, editing, server, dan kebutuhan rental. Harga jelas, stok nyata.</p>
-    <div class="hero-actions"><a class="btn gold" href="#produk">Belanja Sekarang <b>→</b></a><a class="btn dark" id="waHero" target="_blank" rel="noopener">WhatsApp ↗</a></div>
-    <div class="trust"><span>✓ Stok terupdate</span><span>✓ Cek kondisi</span><span>✓ Konsultasi</span></div>
+    <h1>Jual & Beli<br><em>Hardware.</em></h1>
+    <p>Mau cari komponen komputer atau menjual perangkat bekas? Semua bisa dimulai dari sini. Laptop, PC, HDD, SSD, RAM, VGA, dan sparepart.</p>
+    <div class="trust"><span>✓ Produk & stok terupdate</span><span>✓ Pengajuan jual gratis</span><span>✓ Transaksi via WhatsApp</span></div>
   </div>
-  <div class="hero-art" aria-hidden="true">
-    <div class="gridlines"></div><div class="ring r1"></div><div class="ring r2"></div><div class="core"><b>MR</b><small>ALL IN</small></div>
-    <div class="spec s1">PERFORMANCE<br><b>READY</b></div><div class="spec s2">HARDWARE<br><b>SELECTED</b></div>
+  <div class="market-choices">
+    <a class="market-choice market-buy" href="#produk">
+      <span class="market-choice-icon">🛒</span><span class="market-choice-tag">MAU BELI?</span>
+      <strong>Cari Barang</strong><small>Lihat produk, cek harga, lalu pesan langsung ke MR ALL.</small><b class="market-choice-link">BELANJA SEKARANG <i>→</i></b>
+    </a>
+    <a class="market-choice market-sell" href="#jual">
+      <span class="market-choice-icon">💻</span><span class="market-choice-tag">MAU JUAL?</span>
+      <strong>Jual Barang Bekas</strong><small>Punya laptop, HDD, SSD, RAM, atau komponen bekas? Kami siap cek dan beri penawaran.</small><b class="market-choice-link">JUAL KE MR ALL <i>→</i></b>
+    </a>
   </div>
-</section>
-<section id="promo" class="flash section">
-  <div class="section-title"><div><small>LIMITED TIME</small><h2>🔥 Flash Sale</h2><p>Harga spesial untuk waktu terbatas.</p></div><div class="timer"><label>BERAKHIR DALAM</label><strong id="countdown">--:--:--</strong></div></div>
-  <div id="flash" class="product-grid"></div>
-</section>
-<section id="kategori" class="section">
-  <div class="section-title"><div><small>EXPLORE HARDWARE</small><h2>Kategori Pilihan</h2></div></div>
-  <div id="categoryCards" class="category-grid"></div>
-</section>
-<section id="produk" class="section">
-  <div class="section-title"><div><small>MR ALL IN STORE</small><h2>Produk Terbaru</h2></div><span id="resultCount" class="muted"></span></div>
-  <div id="products" class="product-grid"></div>
 </section>
 <section id="jual" class="section sell-section">
   <div class="sell-intro"><small>TRADE IN • BUYBACK</small><h2>Jual Barang ke <em>MR ALL</em></h2><p>Punya laptop, PC, HDD, SSD, RAM, atau sparepart bekas? Kirim detail dan foto barang. Tim MR ALL akan memeriksa lalu menghubungi kamu untuk memberikan penawaran harga.</p><div class="sell-points"><span>✓ Gratis pengajuan</span><span>✓ Harga melalui penawaran</span><span>✓ Tidak wajib menjual</span></div></div>
@@ -58,6 +51,19 @@
     <small class="sell-privacy">Foto dan detail digunakan untuk memeriksa barang serta menyiapkan penawaran harga.</small>
   </form>
 </section>
+<section id="promo" class="flash section">
+  <div class="section-title"><div><small>LIMITED TIME</small><h2>🔥 Flash Sale</h2><p>Harga spesial untuk waktu terbatas.</p></div><div class="timer"><label>BERAKHIR DALAM</label><strong id="countdown">--:--:--</strong></div></div>
+  <div id="flash" class="product-grid"></div>
+</section>
+<section id="kategori" class="section">
+  <div class="section-title"><div><small>EXPLORE HARDWARE</small><h2>Kategori Pilihan</h2></div></div>
+  <div id="categoryCards" class="category-grid"></div>
+</section>
+<section id="produk" class="section">
+  <div class="section-title"><div><small>MR ALL IN STORE</small><h2>Produk Terbaru</h2></div><span id="resultCount" class="muted"></span></div>
+  <div id="products" class="product-grid"></div>
+</section>
+
 </main>
 <footer><div class="footer-brand">MR ALL IN</div><p>All Rental Solutions • Hardware • Gaming • Workstation</p><p><a href="https://wa.me/6287713538205" target="_blank" rel="noopener">WhatsApp MR ALL: 0877-1353-8205</a></p><small>© MR ALL IN</small></footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
