@@ -10,7 +10,7 @@ async function init(){
  $("#passwordLoginBtn").onclick=loginWithPassword;$("#loginBtn").onclick=login;$("#resetBtn").onclick=resetPassword;return;}
  if((session.user.email||"").toLowerCase()!=="raflicit29@gmail.com"){box.innerHTML=`<p class="danger">Akses ditolak. Akun ini bukan admin.</p><button class="btn dark" id="logoutBtn">Keluar</button>`;$("#logoutBtn").onclick=async()=>{await sb.auth.signOut();location.reload()};return;}
  box.innerHTML=`<span class="logged">✓ Login: ${esc(session.user.email)}</span> <button class="btn dark smallbtn" id="logoutBtn">Keluar</button>`;
- $("#logoutBtn").onclick=async()=>{await sb.auth.signOut();location.reload()};await loadCats();await loadProducts();await loadSellRequests();await loadOrders();
+ $("#logoutBtn").onclick=async()=>{await sb.auth.signOut();location.reload()};await Promise.allSettled([loadCats(),loadProducts(),loadSellRequests(),loadOrders()]);
 }
 async function loginWithPassword(){const email=$("#loginEmail").value.trim().toLowerCase(),password=$("#loginPassword").value,msg=$("#loginMsg"),btn=$("#passwordLoginBtn");if(email!=="raflicit29@gmail.com"){msg.textContent="Email admin tidak sesuai.";return}if(!password){msg.textContent="Masukkan password terlebih dahulu.";$("#loginPassword").focus();return}btn.disabled=true;msg.textContent="Memeriksa email dan password...";try{const {error}=await sb.auth.signInWithPassword({email,password});if(error){msg.textContent="Login gagal: "+error.message;return}location.reload()}catch(err){msg.textContent="Terjadi kesalahan: "+err.message}finally{btn.disabled=false}}
 async function login(){const email=$("#loginEmail").value.trim().toLowerCase(),msg=$("#loginMsg"),btn=$("#loginBtn");if(email!=="raflicit29@gmail.com"){msg.textContent="Email admin tidak sesuai.";return}btn.disabled=true;msg.textContent="Mengirim Magic Link...";try{const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:new URL("admin.html",location.href).href,shouldCreateUser:false}});msg.textContent=error?"Gagal: "+error.message:"Magic Link dikirim. Periksa Inbox/Spam email."}catch(err){msg.textContent="Terjadi kesalahan: "+err.message}finally{btn.disabled=false}}
@@ -29,16 +29,25 @@ const orderStatusLabel={pending:"MENUNGGU KONFIRMASI",confirmed:"DIKONFIRMASI",p
 async function loadOrders(){
  const host=$("#ordersList");if(!host)return;
  host.innerHTML='<div class="empty">Memuat pesanan...</div>';
- const {data,error}=await sb.from("orders").select("id,order_number,customer_name,customer_phone,customer_note,status,payment_status,total,created_at,order_items(id,product_name,unit_price,quantity,line_total)").order("created_at",{ascending:false}).limit(100);
- if(error){host.innerHTML='<div class="empty">Gagal memuat pesanan: '+esc(error.message)+'</div>';return}
- if(!data?.length){host.innerHTML='<div class="empty">Belum ada pesanan masuk.</div>';return}
- host.innerHTML=data.map(o=>{
-  const items=(o.order_items||[]).map(i=>'<div class="order-line"><span>'+esc(i.product_name)+' × '+i.quantity+'</span><b>'+fmtAdmin(i.line_total)+'</b></div>').join("");
-  const date=new Date(o.created_at).toLocaleString("id-ID");
-  const actions=o.status==="pending"?'<button class="btn gold smallbtn" data-order-confirm="'+esc(o.id)+'">Konfirmasi & potong stok</button><button class="btn dark smallbtn" data-order-cancel="'+esc(o.id)+'">Batalkan</button>':(o.status==="confirmed"||o.status==="processing")?'<button class="btn dark smallbtn" data-order-cancel="'+esc(o.id)+'">Batalkan & kembalikan stok</button>':"";
-  const phone=String(o.customer_phone||"").replace(/[^0-9]/g,"");
-  return '<article class="order-card"><div class="order-top"><div><b>'+esc(o.order_number)+'</b><small>'+esc(o.customer_name)+' • '+esc(o.customer_phone)+'</small><small>'+esc(date)+'</small></div><span class="order-state">'+esc(orderStatusLabel[o.status]||o.status)+'</span></div><div class="order-lines">'+items+'</div><div class="order-bottom"><span>Pembayaran: '+esc(o.payment_status)+'</span><strong>'+fmtAdmin(o.total)+'</strong></div>'+(o.customer_note?'<p class="order-note">Catatan: '+esc(o.customer_note)+'</p>':"")+'<div class="order-actions">'+actions+'<a href="https://wa.me/'+phone+'?text='+encodeURIComponent("Halo "+o.customer_name+", terkait pesanan "+o.order_number+" dari MR ALL IN.")+'" target="_blank" rel="noopener" class="btn dark smallbtn">WhatsApp pelanggan ↗</a></div></article>';
- }).join("");
+ try{
+  const {data:orders,error}=await sb.from("orders").select("id,order_number,customer_name,customer_phone,customer_note,status,payment_status,total,created_at").order("created_at",{ascending:false}).limit(100);
+  if(error)throw error;
+  if(!orders?.length){host.innerHTML='<div class="empty">Belum ada pesanan masuk.</div>';return}
+  const ids=orders.map(o=>o.id);
+  const {data:items,error:itemError}=await sb.from("order_items").select("id,order_id,product_name,unit_price,quantity,line_total").in("order_id",ids);
+  if(itemError)throw itemError;
+  const byOrder={};
+  (items||[]).forEach(item=>(byOrder[item.order_id]??=[]).push(item));
+  host.innerHTML=orders.map(o=>{
+   const lines=(byOrder[o.id]||[]).map(i=>'<div class="order-line"><span>'+esc(i.product_name)+' × '+i.quantity+'</span><b>'+fmtAdmin(i.line_total)+'</b></div>').join("");
+   const date=new Date(o.created_at).toLocaleString("id-ID");
+   const actions=o.status==="pending"?'<button class="btn gold smallbtn" data-order-confirm="'+esc(o.id)+'">Konfirmasi & potong stok</button><button class="btn dark smallbtn" data-order-cancel="'+esc(o.id)+'">Batalkan</button>':(o.status==="confirmed"||o.status==="processing")?'<button class="btn dark smallbtn" data-order-cancel="'+esc(o.id)+'">Batalkan & kembalikan stok</button>':"";
+   const phone=String(o.customer_phone||"").replace(/[^0-9]/g,"");
+   return '<article class="order-card"><div class="order-top"><div><b>'+esc(o.order_number)+'</b><small>'+esc(o.customer_name)+' • '+esc(o.customer_phone)+'</small><small>'+esc(date)+'</small></div><span class="order-state">'+esc(orderStatusLabel[o.status]||o.status)+'</span></div><div class="order-lines">'+lines+'</div><div class="order-bottom"><span>Pembayaran: '+esc(o.payment_status)+'</span><strong>'+fmtAdmin(o.total)+'</strong></div>'+(o.customer_note?'<p class="order-note">Catatan: '+esc(o.customer_note)+'</p>':"")+'<div class="order-actions">'+actions+'<a href="https://wa.me/'+phone+'?text='+encodeURIComponent("Halo "+o.customer_name+", terkait pesanan "+o.order_number+" dari MR ALL IN.")+'" target="_blank" rel="noopener" class="btn dark smallbtn">WhatsApp pelanggan ↗</a></div></article>';
+  }).join("");
+ }catch(err){
+  host.innerHTML='<div class="empty">Gagal memuat pesanan: '+esc(err?.message||"Kesalahan tidak diketahui")+'. Periksa izin tabel orders dan order_items.</div>';
+ }
 }
 $("#refreshOrders")?.addEventListener("click",loadOrders);
 document.addEventListener("click",async e=>{
