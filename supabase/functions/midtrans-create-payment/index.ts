@@ -23,37 +23,59 @@ Deno.serve(async (req) => {
     const isProduction = Deno.env.get("MIDTRANS_IS_PRODUCTION") === "true";
     if (!serverKey) return json({ error: "MIDTRANS_SERVER_KEY belum dikonfigurasi." }, 500);
 
-    const { order_id, customer_phone } = await req.json();
-    if (typeof order_id !== "string" || !/^[0-9a-f-]{36}$/i.test(order_id) || typeof customer_phone !== "string") {
-      return json({ error: "Data pesanan tidak valid." }, 400);
+    const { order_id, order_number, customer_phone } = await req.json();
+    if (
+      (typeof order_id !== "string" || !/^[0-9a-f-]{36}$/i.test(order_id)) &&
+      (typeof order_number !== "string" || !/^MR-[A-Z0-9]{6,20}$/i.test(order_number))
+    ) {
+      return json({ error: "Identitas pesanan tidak valid." }, 400);
     }
+    if (typeof customer_phone !== "string") return json({ error: "Nomor WhatsApp tidak valid." }, 400);
 
     const db = createClient(supabaseUrl, serviceKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+    const orderColumns = "id, order_number, customer_name, customer_phone, customer_email, total, payment_status, status";
+    let order: any = null;
+    let orderError: any = null;
 
-    const { data: order, error: orderError } = await db
-      .from("orders")
-      .select("id, order_number, customer_name, customer_phone, customer_email, total, payment_status, status")
-      .eq("id", order_id)
-      .single();
+    if (typeof order_id === "string" && /^[0-9a-f-]{36}$/i.test(order_id)) {
+      const result = await db.from("orders").select(orderColumns).eq("id", order_id).maybeSingle();
+      order = result.data;
+      orderError = result.error;
+    }
+    if (!order && !orderError && typeof order_number === "string" && /^MR-[A-Z0-9]{6,20}$/i.test(order_number)) {
+      const result = await db.from("orders").select(orderColumns).eq("order_number", order_number).maybeSingle();
+      order = result.data;
+      orderError = result.error;
+    }
     if (orderError) {
       console.error("ORDER LOOKUP ERROR", {
         code: orderError.code,
         message: orderError.message,
         details: orderError.details,
         hint: orderError.hint,
-        order_id,
+        order_id: typeof order_id === "string" ? order_id : null,
+        order_number: typeof order_number === "string" ? order_number : null,
+        project_ref: new URL(supabaseUrl).hostname.split(".")[0],
       });
       return json({
-        error: "Gagal membaca pesanan.",
+        error: "Gagal membaca pesanan dari database pembayaran.",
         code: orderError.code,
         details: orderError.message,
       }, 500);
     }
     if (!order) {
-      console.error("ORDER NOT FOUND", { order_id });
-      return json({ error: "Pesanan tidak ditemukan." }, 404);
+      console.error("ORDER NOT FOUND IN PAYMENT DATABASE", {
+        order_id: typeof order_id === "string" ? order_id : null,
+        order_number: typeof order_number === "string" ? order_number : null,
+        project_ref: new URL(supabaseUrl).hostname.split(".")[0],
+      });
+      return json({
+        error: "Pesanan tidak ditemukan di database yang digunakan fungsi pembayaran. Periksa kecocokan project Supabase.",
+        order_id: typeof order_id === "string" ? order_id : null,
+        order_number: typeof order_number === "string" ? order_number : null,
+      }, 404);
     }
     const normalizePhone = (value: string) => {
       let digits = value.replace(/\D/g, "");
