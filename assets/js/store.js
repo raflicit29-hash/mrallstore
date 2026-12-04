@@ -69,9 +69,7 @@ const trackForm=document.querySelector("#trackOrderForm");
 trackForm?.addEventListener("submit",async e=>{
  e.preventDefault();
  const orderNumber=document.querySelector("#trackOrderNumber").value.trim();
- const rawPhone=document.querySelector("#trackOrderPhone").value.trim();
- const phoneDigits=rawPhone.replace(/\D/g,"");
- const phone=phoneDigits.startsWith("0062")?"62"+phoneDigits.slice(4):phoneDigits.startsWith("0")?"62"+phoneDigits.slice(1):phoneDigits.startsWith("8")?"62"+phoneDigits:phoneDigits;
+ const phone=document.querySelector("#trackOrderPhone").value.trim();
  const status=document.querySelector("#trackOrderStatus");
  const result=document.querySelector("#trackOrderResult");
  const button=document.querySelector("#trackOrderButton");
