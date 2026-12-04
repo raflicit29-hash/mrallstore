@@ -43,7 +43,7 @@ document.querySelector("#checkoutForm").addEventListener("submit",async e=>{
     if(!order?.order_number)throw new Error("Pesanan tersimpan tetapi nomor pesanan tidak terbaca. Hubungi admin.");
     status.textContent="Menyiapkan pembayaran QRIS / Virtual Account...";
     const {data: payment, error: paymentError}=await sb.functions.invoke("midtrans-create-payment",{
-      body:{order_id:order.order_id,customer_phone:phone}
+      body:{order_id:order.order_id,order_number:order.order_number,customer_phone:phone}
     });
     if(paymentError){
       let detail=paymentError.message||"Gagal menyiapkan pembayaran.";
