@@ -92,10 +92,12 @@ async function loadOrders(){
   const byOrder={};
   (items||[]).forEach(item=>(byOrder[item.order_id]??=[]).push(item));
   host.innerHTML=orders.map(o=>{
-   const lines=(byOrder[o.id]||[]).map(i=>{
+   const warrantyAllowed=["confirmed","processing","shipped","completed"].includes(o.status);
+  const lines=(byOrder[o.id]||[]).map(i=>{
     const w=warrantyByItem[String(i.id)];
     const warrantyState=w?(w.status==="active"?"Aktif sampai "+(w.end_date||"—"):w.status==="void"?"Tanpa garansi":w.status):"Belum diatur";
-    return '<div class="order-line order-line-warranty"><span>'+esc(i.product_name)+' × '+i.quantity+'</span><b>'+fmtAdmin(i.line_total)+'</b><div class="warranty-controls"><small>Garansi: '+esc(warrantyState)+'</small><label>Bulan<input type="number" min="0" max="120" step="1" data-warranty-months="'+esc(i.id)+'" value="'+(w?Number(w.warranty_months):0)+'"></label><label>Serial (opsional)<input type="text" maxlength="120" data-warranty-serial="'+esc(i.id)+'" value="'+esc(w?.serial_number||"")+'"></label><button type="button" class="btn dark smallbtn" data-warranty-save="'+esc(i.id)+'">Simpan garansi</button></div></div>';
+    const warrantyLock=warrantyAllowed?"":' disabled title="Garansi hanya bisa dicatat setelah pesanan dikonfirmasi"';
+    return '<div class="order-line order-line-warranty"><span>'+esc(i.product_name)+' × '+i.quantity+'</span><b>'+fmtAdmin(i.line_total)+'</b><div class="warranty-controls"><small>Garansi: '+esc(warrantyState)+(warrantyAllowed?"":' · Menunggu pesanan dikonfirmasi')+'</small><label>Bulan<input type="number" min="0" max="120" step="1" data-warranty-months="'+esc(i.id)+'" value="'+(w?Number(w.warranty_months):0)+'"'+warrantyLock+'></label><label>Serial (opsional)<input type="text" maxlength="120" data-warranty-serial="'+esc(i.id)+'" value="'+esc(w?.serial_number||"")+'"'+warrantyLock+'></label><button type="button" class="btn dark smallbtn" data-warranty-save="'+esc(i.id)+'"'+warrantyLock+'>Simpan garansi</button></div></div>';
    }).join("");
    const date=new Date(o.created_at).toLocaleString("id-ID");
    const actions=o.status==="pending"?'<button class="btn gold smallbtn" data-order-confirm="'+esc(o.id)+'">Konfirmasi & potong stok</button><button class="btn dark smallbtn" data-order-cancel="'+esc(o.id)+'">Batalkan</button>':(o.status==="confirmed"||o.status==="processing")?'<button class="btn dark smallbtn" data-order-cancel="'+esc(o.id)+'">Batalkan & kembalikan stok</button>':"";
