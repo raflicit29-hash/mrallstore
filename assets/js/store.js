@@ -41,12 +41,18 @@ document.querySelector("#checkoutForm").addEventListener("submit",async e=>{
     if(error)throw error;
     const order=Array.isArray(data)?data[0]:data;
     if(!order?.order_number)throw new Error("Pesanan tersimpan tetapi nomor pesanan tidak terbaca. Hubungi admin.");
+    status.textContent="Menyiapkan pembayaran QRIS / Virtual Account...";
+    const {data: payment, error: paymentError}=await sb.functions.invoke("midtrans-create-payment",{
+      body:{order_id:order.order_id,customer_phone:phone}
+    });
+    if(paymentError)throw paymentError;
+    if(!payment?.redirect_url)throw new Error(payment?.error||"Link pembayaran belum tersedia.");
     const lines=entries.map((x,i)=>`${i+1}. ${x.product.name} — ${x.qty} x ${fmt(x.product.price)}`);
-    const message="Halo MR ALL IN, saya sudah membuat pesanan "+order.order_number+".\nNama: "+name+"\nNo. WA: "+phone+"\n\n"+lines.join("\n")+"\n\nTotal: "+fmt(order.order_total)+"\nMohon konfirmasi pesanan ini. Terima kasih.";
+    const message="Halo MR ALL IN, saya sudah membuat pesanan "+order.order_number+".\\nNama: "+name+"\\nNo. WA: "+phone+"\\n\\n"+lines.join("\\n")+"\\n\\nTotal: "+fmt(order.order_total)+"\\nSaya akan menyelesaikan pembayaran melalui halaman Midtrans.";
     const waUrl="https://wa.me/"+MR_ALL_WA+"?text="+encodeURIComponent(message);
     cart={};renderCart();document.querySelector("#checkoutForm").reset();
-    result.innerHTML='<strong>Pesanan berhasil dibuat!</strong><p>Nomor pesanan: <b>'+safeText(order.order_number)+'</b></p><p>Status: MENUNGGU KONFIRMASI</p><a href="'+waUrl+'" target="_blank" rel="noopener">Kirim detail ke WhatsApp MR ALL IN ↗</a>';
-    result.hidden=false;status.textContent="Pesanan berhasil tersimpan di database.";
+    result.innerHTML='<strong>Pesanan berhasil dibuat!</strong><p>Nomor pesanan: <b>'+safeText(order.order_number)+'</b></p><p>Status pembayaran: MENUNGGU PEMBAYARAN</p><p>Silakan selesaikan pembayaran melalui Midtrans.</p><a class="cart-checkout" href="'+safeText(payment.redirect_url)+'" target="_blank" rel="noopener">Bayar Sekarang ↗</a><p><a href="'+waUrl+'" target="_blank" rel="noopener">Kirim detail pesanan ke WhatsApp MR ALL IN ↗</a></p>';
+    result.hidden=false;status.textContent="Pesanan tersimpan. Halaman pembayaran Midtrans siap dibuka.";
   }catch(err){status.textContent="Gagal membuat pesanan: "+(err.message||"Terjadi kesalahan")}
   finally{button.textContent="Buat Pesanan ↗";button.disabled=Object.keys(cart).length===0}
 });renderCart();
