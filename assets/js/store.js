@@ -62,6 +62,18 @@ function renderCats(){
 }
 document.addEventListener("click",e=>{const b=e.target.closest("[data-c]");if(b){setCategory(b.dataset.c);return}const c=e.target.closest("[data-category]");if(c){setCategory(c.dataset.category);document.querySelector("#produk").scrollIntoView({behavior:"smooth"});}});
 
+function render(){
+ const query=(document.querySelector("#search")?.value||"").trim().toLowerCase();
+ const filtered=all.filter(p=>(!activeCat||p.category===activeCat)&&(!query||[p.name,p.category,p.description].some(v=>String(v||"").toLowerCase().includes(query))));
+ const productHost=document.querySelector("#products");
+ const flashHost=document.querySelector("#flash");
+ const count=document.querySelector("#resultCount");
+ if(count)count.textContent=filtered.length+" produk";
+ if(productHost)productHost.innerHTML=filtered.length?filtered.map(card).join(""):'<div class="empty">Produk tidak ditemukan.</div>';
+ const promos=all.filter(flash);
+ if(flashHost)flashHost.innerHTML=promos.length?promos.map(card).join(""):'<div class="empty">Belum ada produk Flash Sale saat ini.</div>';
+ tick(promos);
+}
 function tick(fs){if(!fs.length){document.querySelector("#countdown").textContent="SIAPKAN PROMO";return}const end=new Date(Math.min(...fs.map(x=>new Date(x.promo_end).getTime())));clearInterval(window._timer);window._timer=setInterval(()=>{let d=end-Date.now();if(d<=0){clearInterval(window._timer);load();return}let h=String(Math.floor(d/36e5)).padStart(2,"0"),m=String(Math.floor(d%36e5/6e4)).padStart(2,"0"),s=String(Math.floor(d%6e4/1e3)).padStart(2,"0");document.querySelector("#countdown").textContent=`${h}:${m}:${s}`},1000)}
 document.querySelector("#search").addEventListener("input",render);load();
 

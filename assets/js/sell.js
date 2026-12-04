@@ -1,4 +1,3 @@
-const MR_ALL_WA="6287713538205";
 const sellForm=document.querySelector("#sellForm");
 if(sellForm){
   sellForm.addEventListener("submit",async e=>{
