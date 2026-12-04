@@ -116,7 +116,6 @@
     const s = document.createElement("script");
     s.src = files[index] + "?v=" + version;
     s.onload = function () {
-      if (index === 0 && !window.sb) { fail("Koneksi database gagal disiapkan."); return; }
       app(index + 1);
     };
     s.onerror = function () { fail("File website gagal dimuat: " + files[index]); };
