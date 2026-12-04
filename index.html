@@ -16,7 +16,7 @@
 <header class="header">
   <a class="logo" href="./"><strong>MR</strong><div>ALL IN<small>ALL RENTAL SOLUTIONS</small></div></a>
   <div class="searchbox"><span>⌕</span><input id="search" placeholder="Cari VGA, SSD, Ryzen, RAM..." autocomplete="off"></div>
-  <nav><a href="#produk">Beli Barang</a><a href="#jual">Jual Barang</a><a href="#kategori">Kategori</a><a href="admin.html">⚙ Admin</a></nav>
+  <nav><a href="#produk">Beli Barang</a><a href="#jual">Jual Barang</a><a href="#kategori">Kategori</a><a href="#lacak">Lacak Pesanan</a><a href="admin.html">⚙ Admin</a></nav>
 </header>
 <div class="catbar"><div id="catBar"></div></div>
 <main>
@@ -63,6 +63,16 @@
 <section id="produk" class="section">
   <div class="section-title"><div><small>MR ALL IN STORE</small><h2>Produk Terbaru</h2></div><span id="resultCount" class="muted"></span></div>
   <div id="products" class="product-grid"></div>
+</section>
+<section id="lacak" class="section order-tracking-section">
+ <div class="section-title"><div><small>ORDER TRACKING</small><h2>Lacak Pesanan</h2><p>Masukkan nomor pesanan dan nomor WhatsApp yang digunakan saat checkout.</p></div></div>
+ <form id="trackOrderForm" class="checkout-form tracking-form">
+  <label>Nomor pesanan<input id="trackOrderNumber" required maxlength="32" placeholder="Contoh: MR-XXXXXXXXXX"></label>
+  <label>Nomor WhatsApp<input id="trackOrderPhone" required maxlength="20" inputmode="tel" placeholder="08xxxxxxxxxx"></label>
+  <button class="cart-checkout" type="submit" id="trackOrderButton">Periksa Status Pesanan</button>
+  <p id="trackOrderStatus" role="status" aria-live="polite"></p>
+ </form>
+ <div id="trackOrderResult" class="checkout-result" hidden></div>
 </section>
 
 </main>
