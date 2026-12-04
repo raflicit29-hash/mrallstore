@@ -23,7 +23,7 @@ Deno.serve(async (req) => {
     const isProduction = Deno.env.get("MIDTRANS_IS_PRODUCTION") === "true";
     if (!serverKey) return json({ error: "MIDTRANS_SERVER_KEY belum dikonfigurasi." }, 500);
 
-    const { order_id } = await req.json();
+    const { order_id, customer_phone } = await req.json();
     if (typeof order_id !== "string" || !/^[0-9a-f-]{36}$/i.test(order_id)) {
       return json({ error: "order_id tidak valid." }, 400);
     }
@@ -38,6 +38,16 @@ Deno.serve(async (req) => {
       .eq("id", order_id)
       .single();
     if (orderError || !order) return json({ error: "Pesanan tidak ditemukan." }, 404);
+    const normalizePhone = (value: string) => {
+      let digits = value.replace(/\\D/g, "");
+      if (digits.startsWith("0062")) digits = "62" + digits.slice(4);
+      else if (digits.startsWith("0")) digits = "62" + digits.slice(1);
+      else if (digits.startsWith("8")) digits = "62" + digits;
+      return digits;
+    };
+    if (normalizePhone(customer_phone) !== normalizePhone(order.customer_phone)) {
+      return json({ error: "Nomor WhatsApp tidak cocok dengan pesanan." }, 403);
+    }
     if (order.status === "cancelled") return json({ error: "Pesanan sudah dibatalkan." }, 409);
     if (order.payment_status === "paid") return json({ error: "Pesanan sudah lunas." }, 409);
 
