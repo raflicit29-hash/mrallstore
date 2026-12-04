@@ -37,7 +37,24 @@ Deno.serve(async (req) => {
       .select("id, order_number, customer_name, customer_phone, customer_email, total, payment_status, status")
       .eq("id", order_id)
       .single();
-    if (orderError || !order) return json({ error: "Pesanan tidak ditemukan." }, 404);
+    if (orderError) {
+      console.error("ORDER LOOKUP ERROR", {
+        code: orderError.code,
+        message: orderError.message,
+        details: orderError.details,
+        hint: orderError.hint,
+        order_id,
+      });
+      return json({
+        error: "Gagal membaca pesanan.",
+        code: orderError.code,
+        details: orderError.message,
+      }, 500);
+    }
+    if (!order) {
+      console.error("ORDER NOT FOUND", { order_id });
+      return json({ error: "Pesanan tidak ditemukan." }, 404);
+    }
     const normalizePhone = (value: string) => {
       let digits = value.replace(/\D/g, "");
       if (digits.startsWith("0062")) digits = "62" + digits.slice(4);
