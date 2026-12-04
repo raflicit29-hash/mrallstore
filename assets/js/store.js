@@ -100,3 +100,50 @@ trackForm?.addEventListener("submit",async e=>{
  }catch(err){status.textContent="Pelacakan gagal: "+(err.message||"Terjadi kesalahan koneksi/database");result.innerHTML="<p>Data belum bisa dimuat. Coba beberapa saat lagi. Jika masalah berlanjut, hubungi admin MR ALL IN.</p>";result.hidden=false}
  finally{button.disabled=false}
 });
+
+/* Customer Google sign-in. Guest checkout remains available. */
+(function(){
+ const button=document.querySelector("#customerAuthButton");
+ if(!button)return;
+ const setButton=(label,disabled)=>{button.textContent=label;button.disabled=!!disabled};
+ async function refreshCustomerAuth(){
+  try{
+   const {data,error}=await sb.auth.getSession();
+   if(error)throw error;
+   const user=data.session?.user;
+   if(user){
+    const display=user.user_metadata?.full_name||user.user_metadata?.name||"Akun pelanggan";
+    setButton("Keluar · "+String(display).slice(0,18),false);
+    button.title=user.email||"Akun pelanggan";
+    button.dataset.signedIn="true";
+   }else{
+    setButton("Masuk Google",false);
+    button.title="Masuk menggunakan akun Google";
+    button.dataset.signedIn="false";
+   }
+  }catch(err){setButton("Login belum tersedia",false);button.title=err.message||"Periksa konfigurasi Google OAuth"}
+ }
+ button.addEventListener("click",async function(){
+  if(button.disabled)return;
+  if(button.dataset.signedIn==="true"){
+   if(!window.confirm("Keluar dari akun pelanggan?"))return;
+   setButton("Keluar...",true);
+   const {error}=await sb.auth.signOut();
+   if(error){setButton("Gagal keluar",false);button.title=error.message;return}
+   await refreshCustomerAuth();
+   return;
+  }
+  setButton("Menghubungkan Google...",true);
+  try{
+   const redirectTo=location.origin+location.pathname;
+   const {error}=await sb.auth.signInWithOAuth({provider:"google",options:{redirectTo}});
+   if(error)throw error;
+  }catch(err){
+   setButton("Masuk Google",false);
+   button.title="Login gagal: "+(err.message||"Periksa konfigurasi Google OAuth");
+   window.alert("Login Google belum berhasil. Pastikan provider Google dan URL redirect sudah diatur di Supabase.\n\n"+(err.message||"Terjadi kesalahan."));
+  }
+ });
+ sb.auth.onAuthStateChange(function(){refreshCustomerAuth()});
+ refreshCustomerAuth();
+})();
