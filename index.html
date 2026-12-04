@@ -98,9 +98,43 @@
   </section>
 </div>
 <footer><div class="footer-brand">MR ALL IN</div><p>All Rental Solutions • Hardware • Gaming • Workstation</p><p><a href="https://wa.me/6287713538205" target="_blank" rel="noopener">WhatsApp MR ALL: 0877-1353-8205</a></p><small>© MR ALL IN</small></footer>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="assets/js/supabase.js"></script>
-<script src="assets/js/store.js"></script>
-<script src="assets/js/sell.js"></script>
+<script>
+(function () {
+  const sources = ["https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2", "https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"];
+  const version = "20261204-fix1";
+  function fail(message) {
+    ["products", "categoryCards", "flash"].forEach(function (id) {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = '<div class="empty">' + message + '</div>';
+    });
+    const status = document.getElementById("trackOrderStatus");
+    if (status) status.textContent = "Fitur lacak gagal dimuat. Silakan muat ulang halaman atau hubungi admin.";
+  }
+  function app(index) {
+    const files = ["assets/js/supabase.js", "assets/js/store.js", "assets/js/sell.js"];
+    if (index >= files.length) return;
+    const s = document.createElement("script");
+    s.src = files[index] + "?v=" + version;
+    s.onload = function () {
+      if (index === 0 && !window.sb) { fail("Koneksi database gagal disiapkan."); return; }
+      app(index + 1);
+    };
+    s.onerror = function () { fail("File website gagal dimuat: " + files[index]); };
+    document.body.appendChild(s);
+  }
+  function sdk(index) {
+    if (index >= sources.length) { fail("Library database tidak berhasil dimuat. Periksa koneksi internet."); return; }
+    const s = document.createElement("script");
+    s.src = sources[index];
+    s.onload = function () {
+      if (window.supabase && typeof window.supabase.createClient === "function") app(0);
+      else { s.remove(); sdk(index + 1); }
+    };
+    s.onerror = function () { s.remove(); sdk(index + 1); };
+    document.head.appendChild(s);
+  }
+  sdk(0);
+})();
+</script>
 </body>
 </html>
