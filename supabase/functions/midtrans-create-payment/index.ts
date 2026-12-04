@@ -60,7 +60,7 @@ Deno.serve(async (req) => {
         project_ref: new URL(supabaseUrl).hostname.split(".")[0],
       });
       return json({
-        error: "Gagal membaca pesanan dari database pembayaran.",
+        error: "Gagal membaca pesanan dari database pembayaran. Kode: " + (orderError.code || "unknown") + ". Detail: " + (orderError.message || "tanpa detail") + (orderError.details ? " (" + orderError.details + ")" : ""),
         code: orderError.code,
         details: orderError.message,
       }, 500);
