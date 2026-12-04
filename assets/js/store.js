@@ -45,8 +45,21 @@ document.querySelector("#checkoutForm").addEventListener("submit",async e=>{
     const {data: payment, error: paymentError}=await sb.functions.invoke("midtrans-create-payment",{
       body:{order_id:order.order_id,customer_phone:phone}
     });
-    if(paymentError)throw paymentError;
-    if(!payment?.redirect_url)throw new Error(payment?.error||"Link pembayaran belum tersedia.");
+    if(paymentError){
+      let detail=paymentError.message||"Gagal menyiapkan pembayaran.";
+      try{
+        const response=paymentError.context;
+        if(response&&typeof response.clone==="function"){
+          const raw=await response.clone().text();
+          if(raw){
+            try{const body=JSON.parse(raw);detail=body.error||body.message||raw}
+            catch{detail=raw}
+          }
+        }
+      }catch{}
+      throw new Error("Pesanan "+order.order_number+" sudah tersimpan, tetapi pembayaran gagal disiapkan: "+detail+". Jangan checkout ulang; hubungi admin dengan nomor pesanan ini.");
+    }
+    if(!payment?.redirect_url)throw new Error("Pesanan "+order.order_number+" sudah tersimpan, tetapi link pembayaran belum tersedia. Jangan checkout ulang; hubungi admin.");
     const lines=entries.map((x,i)=>`${i+1}. ${x.product.name} — ${x.qty} x ${fmt(x.product.price)}`);
     const message="Halo MR ALL IN, saya sudah membuat pesanan "+order.order_number+".\\nNama: "+name+"\\nNo. WA: "+phone+"\\n\\n"+lines.join("\\n")+"\\n\\nTotal: "+fmt(order.order_total)+"\\nSaya akan menyelesaikan pembayaran melalui halaman Midtrans.";
     const waUrl="https://wa.me/"+MR_ALL_WA+"?text="+encodeURIComponent(message);
