@@ -69,21 +69,24 @@ const trackForm=document.querySelector("#trackOrderForm");
 trackForm?.addEventListener("submit",async e=>{
  e.preventDefault();
  const orderNumber=document.querySelector("#trackOrderNumber").value.trim();
- const phone=document.querySelector("#trackOrderPhone").value.trim();
+ const rawPhone=document.querySelector("#trackOrderPhone").value.trim();
+ const phoneDigits=rawPhone.replace(/\D/g,"");
+ const phone=phoneDigits.startsWith("0062")?"62"+phoneDigits.slice(4):phoneDigits.startsWith("0")?"62"+phoneDigits.slice(1):phoneDigits.startsWith("8")?"62"+phoneDigits:phoneDigits;
  const status=document.querySelector("#trackOrderStatus");
  const result=document.querySelector("#trackOrderResult");
  const button=document.querySelector("#trackOrderButton");
- button.disabled=true;status.textContent="Memeriksa data pesanan...";result.hidden=true;
+ button.disabled=true;status.textContent="Memeriksa data pesanan...";result.hidden=true;result.innerHTML="";
+ if(!orderNumber||phone.length<9){status.textContent="Isi nomor pesanan dan nomor WhatsApp yang valid.";button.disabled=false;return}
  try{
   const {data,error}=await sb.rpc("mr_all_track_order",{p_order_number:orderNumber,p_customer_phone:phone});
   if(error)throw error;
   const row=Array.isArray(data)?data[0]:data;
-  if(!row){status.textContent="Pesanan tidak ditemukan. Periksa nomor pesanan dan nomor WhatsApp.";return}
+  if(!row){status.textContent="Pesanan tidak ditemukan. Pastikan nomor pesanan benar dan nomor WhatsApp sama dengan saat checkout (08..., +62..., atau 62...).";result.innerHTML="<p>Belum ada pesanan yang cocok. Periksa kembali kedua nomor, lalu coba lagi.</p>";result.hidden=false;return}
   const labels={pending:"Menunggu konfirmasi",confirmed:"Dikonfirmasi",processing:"Sedang diproses",shipped:"Sedang dikirim",completed:"Selesai",cancelled:"Dibatalkan"};
   const payment={unpaid:"Belum dibayar",pending:"Menunggu pembayaran",paid:"Sudah dibayar",refunded:"Dikembalikan"};
   const items=Array.isArray(row.items)?row.items:[];
   result.innerHTML='<strong>Pesanan '+safeText(row.order_number)+'</strong><p>Status: <b>'+safeText(labels[row.order_status]||row.order_status)+'</b></p><p>Pembayaran: '+safeText(payment[row.payment_status]||row.payment_status)+'</p><p>Total: <b>'+fmt(row.total)+'</b></p><p>Dibuat: '+safeText(new Date(row.created_at).toLocaleString("id-ID"))+'</p><div class="order-lines">'+items.map(x=>'<div class="order-line"><span>'+safeText(x.product_name)+' × '+Number(x.quantity||0)+'</span><b>'+fmt(x.line_total)+'</b></div>').join("")+'</div>';
   result.hidden=false;status.textContent="Status pesanan berhasil ditemukan.";
- }catch(err){status.textContent="Gagal memeriksa pesanan: "+(err.message||"Terjadi kesalahan")}
+ }catch(err){status.textContent="Pelacakan gagal: "+(err.message||"Terjadi kesalahan koneksi/database");result.innerHTML="<p>Data belum bisa dimuat. Coba beberapa saat lagi. Jika masalah berlanjut, hubungi admin MR ALL IN.</p>";result.hidden=false}
  finally{button.disabled=false}
 });
