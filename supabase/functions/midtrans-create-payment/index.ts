@@ -24,8 +24,8 @@ Deno.serve(async (req) => {
     if (!serverKey) return json({ error: "MIDTRANS_SERVER_KEY belum dikonfigurasi." }, 500);
 
     const { order_id, customer_phone } = await req.json();
-    if (typeof order_id !== "string" || !/^[0-9a-f-]{36}$/i.test(order_id)) {
-      return json({ error: "order_id tidak valid." }, 400);
+    if (typeof order_id !== "string" || !/^[0-9a-f-]{36}$/i.test(order_id) || typeof customer_phone !== "string") {
+      return json({ error: "Data pesanan tidak valid." }, 400);
     }
 
     const db = createClient(supabaseUrl, serviceKey, {
@@ -39,7 +39,7 @@ Deno.serve(async (req) => {
       .single();
     if (orderError || !order) return json({ error: "Pesanan tidak ditemukan." }, 404);
     const normalizePhone = (value: string) => {
-      let digits = value.replace(/\\D/g, "");
+      let digits = value.replace(/\D/g, "");
       if (digits.startsWith("0062")) digits = "62" + digits.slice(4);
       else if (digits.startsWith("0")) digits = "62" + digits.slice(1);
       else if (digits.startsWith("8")) digits = "62" + digits;
