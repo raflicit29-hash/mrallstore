@@ -43,10 +43,10 @@ on conflict (id) do update set public=false,file_size_limit=5242880,allowed_mime
 
 create or replace function public.mr_all_payment_upload_token_valid(p_token text)
 returns boolean language sql stable security definer set search_path=public
-as $
+as $$
   select exists(select 1 from public.manual_payment_upload_tokens t
     where t.token::text=p_token and t.used_at is null and t.expires_at>now());
-$;
+$$;
 revoke all on function public.mr_all_payment_upload_token_valid(text) from public;
 grant execute on function public.mr_all_payment_upload_token_valid(text) to anon,authenticated;
 
