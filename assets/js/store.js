@@ -52,29 +52,17 @@ document.querySelector("#checkoutForm").addEventListener("submit",async e=>{
     const message="Halo MR ALL IN, saya sudah membuat pesanan "+order.order_number+".\\nNama: "+name+"\\nNo. WA: "+phone+"\\n\\n"+lines.join("\\n")+"\\n\\nSubtotal: "+fmt(order.order_total)+"\\nSaya akan mengirim bukti pembayaran melalui website.";
     const waUrl="https://wa.me/"+MR_ALL_WA+"?text="+encodeURIComponent(message);
     cart={};renderCart();document.querySelector("#checkoutForm").reset();
-    result.innerHTML='<strong>Pesanan berhasil dibuat!</strong><p>Nomor pesanan: <b>'+safeText(order.order_number)+'</b></p><p>Subtotal: <b>'+fmt(payment.subtotal)+'</b></p><form id="manualPaymentForm" class="checkout-form"><label>Metode pembayaran<select id="manualPaymentMethod" required><option value="">Pilih metode pembayaran</option><option value="qris_shopee">QRIS Shopee</option><option value="qris_dana">QRIS DANA Bisnis</option><option value="bca_transfer">Transfer BCA</option></select></label><div id="manualPaymentDetails"></div><label>Upload bukti pembayaran (JPG/PNG/WebP, maks. 5 MB)<input id="manualPaymentProof" type="file" accept="image/jpeg,image/png,image/webp" required></label><button class="cart-checkout" type="submit">Kirim Bukti Pembayaran</button><p id="manualPaymentStatus" role="status" aria-live="polite"></p></form><p><a href="'+waUrl+'" target="_blank" rel="noopener">Kirim detail pesanan ke WhatsApp MR ALL IN ↗</a></p>';
+    result.innerHTML='<strong>Pesanan berhasil dibuat!</strong><p>Nomor pesanan: <b>'+safeText(order.order_number)+'</b></p><p>Subtotal: <b>'+fmt(payment.subtotal)+'</b></p><form id="manualPaymentForm" class="checkout-form"><label>Metode pembayaran<select id="manualPaymentMethod" required><option value="">Pilih metode pembayaran</option><option value="qris_shopee">QRIS Shopee</option><option value="qris_dana">QRIS DABiUS</option><option value="bca_transfer">Transfer BCA</option></select></label><div id="manualPaymentDetails"></div><label>Upload bukti pembayaran (JPG/PNG/WebP, maks. 5 MB)<input id="manualPaymentProof" type="file" accept="image/jpeg,image/png,image/webp" required></label><button class="cart-checkout" type="submit">Kirim Bukti Pembayaran</button><p id="manualPaymentStatus" role="status" aria-live="polite"></p></form><p><a href="'+waUrl+'" target="_blank" rel="noopener">Kirim detail pesanan ke WhatsApp MR ALL IN ↗</a></p>';
     result.hidden=false;status.textContent="Pesanan tersimpan. Pilih metode pembayaran dan unggah bukti.";
     const methodSelect=document.querySelector("#manualPaymentMethod"),details=document.querySelector("#manualPaymentDetails");
-    const qrisPayloads={qris_shopee:"00020101021126610016ID.CO.SHOPEE.WWW01189360091800242656350208242656350303UMI51440014ID.CO.QRIS.WWW0215ID10266465424680303UMI5204572253033605802ID5917MR ALL ELEKTRONIK6008SURABAYA61056028162070703A016304F1E0",qris_dana:"00020101021126570011ID.DANA.WWW011893600915319037733102091903773310303UMI51440014ID.CO.QRIS.WWW0215ID10254461349890303UMI5204573253033605802ID5924MR ALL STORE, Elektronik6013Kota Surabaya6105602856304191F"};
-    const loadQr=()=>new Promise((resolve,reject)=>{
-      if(window.QRCode){resolve();return}
-      const sources=["https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js","https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"];
-      const trySource=index=>{
-        if(index>=sources.length){reject(new Error("Library QR tidak dapat dimuat. Coba transfer BCA atau muat ulang halaman."));return}
-        const script=document.createElement("script");script.src=sources[index];
-        script.onload=()=>window.QRCode?resolve():trySource(index+1);
-        script.onerror=()=>{script.remove();trySource(index+1)};
-        document.head.appendChild(script);
-      };
-      trySource(0);
-    });
+    const qrisImages={qris_dana:"data:image/webp;base64,${B64_1}",qris_shopee:"data:image/webp;base64,${B64_2}"};
     methodSelect.addEventListener("change",async()=>{
-      const method=methodSelect.value,fee=(method!=="bca_transfer"&&Number(payment.subtotal)>500000)?Math.round(Number(payment.subtotal)*0.02):0;
+      const method=methodSelect.value,fee=0;
       const due=Number(payment.subtotal)+fee;
       if(!method){details.innerHTML="";return}
       if(method==="bca_transfer"){details.innerHTML='<div class="checkout-result"><b>Transfer BCA</b><p>Bank BCA<br>Nomor rekening: <b>1991800391</b><br>Atas nama: <b>Rafli Al Akbar Ridhoi</b></p></div>';}
-      else{details.innerHTML='<div class="checkout-result"><b>'+ (method==="qris_shopee"?"QRIS Shopee":"QRIS DANA Bisnis")+'</b><p>Scan QR berikut menggunakan aplikasi pembayaran. Pastikan nominal sesuai.</p><div id="manualQr" style="background:#fff;padding:12px;display:inline-block;border-radius:10px"></div></div>';try{await loadQr();new QRCode(document.querySelector("#manualQr"),{text:qrisPayloads[method],width:220,height:220,correctLevel:QRCode.CorrectLevel.M});}catch(err){details.insertAdjacentHTML("beforeend",'<p>'+safeText(err.message)+'</p>')}}
-      details.insertAdjacentHTML("beforeend",'<p>Subtotal: '+fmt(payment.subtotal)+'<br>Biaya admin: '+fmt(fee)+'<br><b>Total transfer: '+fmt(due)+'</b>'+(method==="bca_transfer"?"":"<br><small>Biaya admin QRIS 2% hanya untuk subtotal di atas Rp500.000.</small>")+'</p>');
+      else{const label=method==="qris_shopee"?"QRIS Shopee":"QRIS DABiUS";details.innerHTML='<div class="checkout-result"><b>'+label+'</b><p>Scan QR asli berikut menggunakan aplikasi pembayaran. Pastikan nama merchant sesuai.</p><img alt="'+label+'" src="'+qrisImages[method]+'" style="display:block;width:min(100%,360px);height:auto;margin:12px auto;background:#fff;border-radius:10px"></div>';}
+      details.insertAdjacentHTML("beforeend",'<p>Subtotal: '+fmt(payment.subtotal)+'<br>Biaya admin: '+fmt(fee)+'<br><b>Total transfer: '+fmt(due)+'</b>'+'</p>');
     });
     document.querySelector("#manualPaymentForm").addEventListener("submit",async ev=>{
       ev.preventDefault();const submit=ev.submitter,method=methodSelect.value,file=document.querySelector("#manualPaymentProof").files[0],msg=document.querySelector("#manualPaymentStatus");
