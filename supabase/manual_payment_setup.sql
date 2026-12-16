@@ -15,7 +15,7 @@ revoke all on public.manual_payment_upload_tokens from anon, authenticated;
 create table if not exists public.manual_order_payments (
   id uuid primary key default gen_random_uuid(),
   order_id uuid not null references public.orders(id) on delete restrict,
-  method text not null check (method in ('qris_shopee','qris_dana','bca_transfer')),
+  method text not null check (method in ('qris_shopee','qris_dabius','bca_transfer')),
   subtotal numeric(14,2) not null check (subtotal >= 0),
   admin_fee numeric(14,2) not null check (admin_fee >= 0),
   amount_due numeric(14,2) not null check (amount_due = subtotal + admin_fee),
@@ -104,7 +104,7 @@ as $$
 declare v_token public.manual_payment_upload_tokens%rowtype; v_order public.orders%rowtype;
   v_fee numeric(14,2); v_method text; v_id uuid; v_subtotal numeric(14,2);
 begin
-  if p_method not in ('qris_shopee','qris_dana','bca_transfer') then raise exception 'Metode pembayaran tidak valid.'; end if;
+  if p_method not in ('qris_shopee','qris_dabius','bca_transfer') then raise exception 'Metode pembayaran tidak valid.'; end if;
   if p_proof_path is null or p_proof_path !~ ('^'||p_upload_token::text||'/[A-Za-z0-9_-]+[.](jpg|jpeg|png|webp)$') then
     raise exception 'Lokasi bukti pembayaran tidak valid.';
   end if;
@@ -120,7 +120,7 @@ begin
     raise exception 'Bukti pembayaran sudah dikirim atau telah disetujui.';
   end if;
   v_subtotal:=v_order.subtotal;
-  v_fee:=case when p_method in ('qris_shopee','qris_dana') and v_subtotal>500000 then round(v_subtotal*0.02,0) else 0 end;
+  v_fee:=0;
   insert into public.manual_order_payments(order_id,method,subtotal,admin_fee,amount_due,proof_path)
   values(v_order.id,p_method,v_subtotal,v_fee,v_subtotal+v_fee,p_proof_path)
   on conflict(order_id) do update set method=excluded.method,subtotal=excluded.subtotal,
