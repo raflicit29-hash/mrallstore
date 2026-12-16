@@ -69,14 +69,19 @@ create or replace function public.mr_all_prepare_manual_payment(
 returns table(order_id uuid, order_number text, subtotal numeric, upload_token uuid)
 language plpgsql security definer set search_path=public
 as $$
-declare v_order public.orders%rowtype; v_phone text; v_saved_phone text;
+declare v_order public.orders%rowtype; v_phone text; v_saved_phone text; v_upload_token uuid;
 begin
   v_phone := regexp_replace(coalesce(p_customer_phone,''),'[^0-9]','','g');
   if left(v_phone,1)='0' then v_phone:='62'||substr(v_phone,2);
   elsif left(v_phone,1)='8' then v_phone:='62'||v_phone; end if;
-  select * into v_order from public.orders
-  where upper(order_number)=upper(trim(p_order_number)) for update;
+
+  select o.* into v_order
+  from public.orders as o
+  where upper(o.order_number)=upper(trim(p_order_number))
+  for update;
+
   if not found then raise exception 'Pesanan tidak ditemukan.'; end if;
+
   v_saved_phone:=regexp_replace(coalesce(v_order.customer_phone,''),'[^0-9]','','g');
   if left(v_saved_phone,1)='0' then v_saved_phone:='62'||substr(v_saved_phone,2);
   elsif left(v_saved_phone,1)='8' then v_saved_phone:='62'||v_saved_phone; end if;
@@ -84,13 +89,15 @@ begin
   if v_order.status='cancelled' or v_order.payment_status='paid' then
     raise exception 'Pesanan tidak dapat menerima pembayaran.';
   end if;
-  if exists(select 1 from public.manual_order_payments p where p.order_id=v_order.id and p.status in ('pending','approved')) then
+  if exists(select 1 from public.manual_order_payments as p where p.order_id=v_order.id and p.status in ('pending','approved')) then
     raise exception 'Pembayaran pesanan ini sedang diverifikasi atau sudah disetujui.';
   end if;
-  delete from public.manual_payment_upload_tokens where order_id=v_order.id and used_at is null;
+
+  delete from public.manual_payment_upload_tokens as t where t.order_id=v_order.id and t.used_at is null;
   insert into public.manual_payment_upload_tokens(order_id) values(v_order.id)
-    returning token into upload_token;
-  return query select v_order.id,v_order.order_number,v_order.subtotal,upload_token;
+    returning token into v_upload_token;
+
+  return query select v_order.id,v_order.order_number,v_order.subtotal,v_upload_token;
 end $$;
 revoke all on function public.mr_all_prepare_manual_payment(text,text) from public;
 grant execute on function public.mr_all_prepare_manual_payment(text,text) to anon,authenticated;
