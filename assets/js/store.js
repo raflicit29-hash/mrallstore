@@ -41,31 +41,46 @@ document.querySelector("#checkoutForm").addEventListener("submit",async e=>{
     if(error)throw error;
     const order=Array.isArray(data)?data[0]:data;
     if(!order?.order_number)throw new Error("Pesanan tersimpan tetapi nomor pesanan tidak terbaca. Hubungi admin.");
-    status.textContent="Menyiapkan pembayaran QRIS / Virtual Account...";
-    const {data: payment, error: paymentError}=await sb.functions.invoke("midtrans-create-payment",{
-      body:{order_id:order.order_id,order_number:order.order_number,customer_phone:phone}
+    status.textContent="Menyiapkan pembayaran langsung MR ALL...";
+    const {data: prepared, error: prepareError}=await sb.rpc("mr_all_prepare_manual_payment",{
+      p_order_number:order.order_number,p_customer_phone:phone
     });
-    if(paymentError){
-      let detail=paymentError.message||"Gagal menyiapkan pembayaran.";
-      try{
-        const response=paymentError.context;
-        if(response&&typeof response.clone==="function"){
-          const raw=await response.clone().text();
-          if(raw){
-            try{const body=JSON.parse(raw);detail=body.error||body.message||raw}
-            catch{detail=raw}
-          }
-        }
-      }catch{}
-      throw new Error("Pesanan "+order.order_number+" sudah tersimpan, tetapi pembayaran gagal disiapkan: "+detail+". Jangan checkout ulang; hubungi admin dengan nomor pesanan ini.");
-    }
-    if(!payment?.redirect_url)throw new Error("Pesanan "+order.order_number+" sudah tersimpan, tetapi link pembayaran belum tersedia. Jangan checkout ulang; hubungi admin.");
+    if(prepareError)throw new Error("Pesanan "+order.order_number+" sudah tersimpan, tetapi sesi pembayaran gagal disiapkan: "+prepareError.message+". Hubungi admin dan jangan checkout ulang.");
+    const payment=Array.isArray(prepared)?prepared[0]:prepared;
+    if(!payment?.upload_token)throw new Error("Sesi pembayaran tidak terbentuk. Hubungi admin dengan nomor pesanan "+order.order_number+".");
     const lines=entries.map((x,i)=>`${i+1}. ${x.product.name} — ${x.qty} x ${fmt(x.product.price)}`);
-    const message="Halo MR ALL IN, saya sudah membuat pesanan "+order.order_number+".\\nNama: "+name+"\\nNo. WA: "+phone+"\\n\\n"+lines.join("\\n")+"\\n\\nTotal: "+fmt(order.order_total)+"\\nSaya akan menyelesaikan pembayaran melalui halaman Midtrans.";
+    const message="Halo MR ALL IN, saya sudah membuat pesanan "+order.order_number+".\\nNama: "+name+"\\nNo. WA: "+phone+"\\n\\n"+lines.join("\\n")+"\\n\\nSubtotal: "+fmt(order.order_total)+"\\nSaya akan mengirim bukti pembayaran melalui website.";
     const waUrl="https://wa.me/"+MR_ALL_WA+"?text="+encodeURIComponent(message);
     cart={};renderCart();document.querySelector("#checkoutForm").reset();
-    result.innerHTML='<strong>Pesanan berhasil dibuat!</strong><p>Nomor pesanan: <b>'+safeText(order.order_number)+'</b></p><p>Status pembayaran: MENUNGGU PEMBAYARAN</p><p>Silakan selesaikan pembayaran melalui Midtrans.</p><a class="cart-checkout" href="'+safeText(payment.redirect_url)+'" target="_blank" rel="noopener">Bayar Sekarang ↗</a><p><a href="'+waUrl+'" target="_blank" rel="noopener">Kirim detail pesanan ke WhatsApp MR ALL IN ↗</a></p>';
-    result.hidden=false;status.textContent="Pesanan tersimpan. Halaman pembayaran Midtrans siap dibuka.";
+    result.innerHTML='<strong>Pesanan berhasil dibuat!</strong><p>Nomor pesanan: <b>'+safeText(order.order_number)+'</b></p><p>Subtotal: <b>'+fmt(payment.subtotal)+'</b></p><form id="manualPaymentForm" class="checkout-form"><label>Metode pembayaran<select id="manualPaymentMethod" required><option value="">Pilih metode pembayaran</option><option value="qris_shopee">QRIS Shopee</option><option value="qris_dabius">QRIS DABiUS</option></select></label><div id="manualPaymentDetails"></div><label>Upload bukti pembayaran (JPG/PNG/WebP, maks. 5 MB)<input id="manualPaymentProof" type="file" accept="image/jpeg,image/png,image/webp" required></label><button class="cart-checkout" type="submit">Kirim Bukti Pembayaran</button><p id="manualPaymentStatus" role="status" aria-live="polite"></p></form><p><a href="'+waUrl+'" target="_blank" rel="noopener">Kirim detail pesanan ke WhatsApp MR ALL IN ↗</a></p>';
+    result.hidden=false;status.textContent="Pesanan tersimpan. Pilih metode pembayaran dan unggah bukti.";
+    const methodSelect=document.querySelector("#manualPaymentMethod"),details=document.querySelector("#manualPaymentDetails");
+    const qrisImages={qris_dabius:"assets/img/qris-dabius.png",qris_shopee:"assets/img/qris-shopee.png"};
+    methodSelect.addEventListener("change",async()=>{
+      const method=methodSelect.value,fee=0;
+      const due=Number(payment.subtotal)+fee;
+      if(!method){details.innerHTML="";return}
+      if(method==="bca_transfer"){details.innerHTML="<p>Metode BCA belum diaktifkan.</p>";}
+      else{const label=method==="qris_shopee"?"QRIS Shopee":"QRIS DABiUS";details.innerHTML='<div class="checkout-result"><b>'+label+'</b><p>Scan QR asli berikut menggunakan aplikasi pembayaran. Pastikan nama merchant sesuai.</p><img alt="'+label+'" src="'+qrisImages[method]+'" style="display:block;width:min(100%,360px);height:auto;margin:12px auto;background:#fff;border-radius:10px"></div>';}
+      details.insertAdjacentHTML("beforeend",'<p>Subtotal: '+fmt(payment.subtotal)+'<br>Biaya admin: '+fmt(fee)+'<br><b>Total transfer: '+fmt(due)+'</b>'+'</p>');
+    });
+    document.querySelector("#manualPaymentForm").addEventListener("submit",async ev=>{
+      ev.preventDefault();const submit=ev.submitter,method=methodSelect.value,file=document.querySelector("#manualPaymentProof").files[0],msg=document.querySelector("#manualPaymentStatus");
+      if(!method||!file){msg.textContent="Pilih metode dan unggah bukti pembayaran.";return}
+      if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){msg.textContent="File harus JPG/PNG/WebP dan maksimal 5 MB.";return}
+      submit.disabled=true;msg.textContent="Mengunggah bukti pembayaran...";
+      try{
+        const ext=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp";
+        const path=payment.upload_token+"/"+crypto.randomUUID()+"."+ext;
+        const {error:uploadError}=await sb.storage.from("mr-all-payment-proofs").upload(path,file,{contentType:file.type,upsert:false});
+        if(uploadError)throw uploadError;
+        const {data:submitted,error:submitError}=await sb.rpc("mr_all_submit_manual_payment",{p_upload_token:payment.upload_token,p_method:method,p_proof_path:path});
+        if(submitError)throw submitError;
+        const saved=Array.isArray(submitted)?submitted[0]:submitted;
+        msg.textContent="Bukti berhasil dikirim. Total tercatat "+fmt(saved.amount_due)+". Pembayaran menunggu verifikasi admin.";
+        document.querySelector("#manualPaymentForm").querySelectorAll("input,select,button").forEach(el=>el.disabled=true);
+      }catch(err){msg.textContent="Gagal mengirim bukti: "+(err.message||"Kesalahan tidak diketahui")+". Jangan membuat pesanan baru; hubungi admin jika bukti sudah terunggah." ;submit.disabled=false}
+    });
   }catch(err){status.textContent="Gagal membuat pesanan: "+(err.message||"Terjadi kesalahan")}
   finally{button.textContent="Buat Pesanan ↗";button.disabled=Object.keys(cart).length===0}
 });renderCart();

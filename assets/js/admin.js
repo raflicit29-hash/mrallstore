@@ -14,7 +14,7 @@ async function init(){
  $("#passwordLoginBtn").onclick=loginWithPassword;$("#loginBtn").onclick=login;$("#resetBtn").onclick=resetPassword;return;}
  if((session.user.email||"").toLowerCase()!=="raflicit29@gmail.com"){box.innerHTML=`<p class="danger">Akses ditolak. Akun ini bukan admin.</p><button class="btn dark" id="logoutBtn">Keluar</button>`;$("#logoutBtn").onclick=async()=>{await sb.auth.signOut();location.reload()};return;}
  box.innerHTML=`<span class="logged">✓ Login: ${esc(session.user.email)}</span> <button class="btn dark smallbtn" id="logoutBtn">Keluar</button>`;
- $("#logoutBtn").onclick=async()=>{await sb.auth.signOut();location.reload()};await Promise.allSettled([loadCats(),loadProducts(),loadSellRequests(),loadOrders(),loadCampaigns()]);
+ $("#logoutBtn").onclick=async()=>{await sb.auth.signOut();location.reload()};await Promise.allSettled([loadCats(),loadProducts(),loadSellRequests(),loadOrders(),loadCampaigns(),loadManualPayments()]);
 }
 async function loginWithPassword(){const email=$("#loginEmail").value.trim().toLowerCase(),password=$("#loginPassword").value,msg=$("#loginMsg"),btn=$("#passwordLoginBtn");if(email!=="raflicit29@gmail.com"){msg.textContent="Email admin tidak sesuai.";return}if(!password){msg.textContent="Masukkan password terlebih dahulu.";$("#loginPassword").focus();return}btn.disabled=true;msg.textContent="Memeriksa email dan password...";try{const {error}=await sb.auth.signInWithPassword({email,password});if(error){msg.textContent="Login gagal: "+error.message;return}location.reload()}catch(err){msg.textContent="Terjadi kesalahan: "+err.message}finally{btn.disabled=false}}
 async function login(){const email=$("#loginEmail").value.trim().toLowerCase(),msg=$("#loginMsg"),btn=$("#loginBtn");if(email!=="raflicit29@gmail.com"){msg.textContent="Email admin tidak sesuai.";return}btn.disabled=true;msg.textContent="Mengirim Magic Link...";try{const {error}=await sb.auth.signInWithOtp({email,options:{emailRedirectTo:new URL("admin.html",location.href).href,shouldCreateUser:false}});msg.textContent=error?"Gagal: "+error.message:"Magic Link dikirim. Periksa Inbox/Spam email."}catch(err){msg.textContent="Terjadi kesalahan: "+err.message}finally{btn.disabled=false}}
@@ -200,4 +200,42 @@ document.addEventListener("click",async e=>{
  editingCampaignId=data.id;$("#campaignTitle").value=data.title||"";$("#campaignSubtitle").value=data.subtitle||"";$("#campaignType").value=data.campaign_type||"campaign";$("#campaignBadge").value=data.badge||"";$("#campaignImage").value=data.image_url||"";$("#campaignCta").value=data.cta_label||"Tanya via WhatsApp";$("#campaignDescription").value=data.description||"";$("#campaignMessage").value=data.whatsapp_message||"";$("#campaignStart").value=data.starts_at?new Date(data.starts_at).toISOString().slice(0,16):"";$("#campaignEnd").value=data.ends_at?new Date(data.ends_at).toISOString().slice(0,16):"";$("#campaignActive").checked=!!data.active;$("#campaignSort").value=data.sort_order??100;$("#campaignSave").textContent="Simpan Perubahan";$("#campaignCancel").hidden=false;$("#campaignPanel").scrollIntoView({behavior:"smooth"});return;}
  const del=e.target.closest("[data-campaign-delete]");
  if(del){if(!confirm("Hapus campaign ini?"))return;const {error}=await sb.from("mr_all_campaigns").delete().eq("id",del.dataset.campaignDelete);if(error)alert("Gagal menghapus: "+error.message);else await loadCampaigns();}
+});
+
+
+const manualMethodLabels={qris_shopee:"QRIS Shopee",qris_dabius:"QRIS DABiUS",bca_transfer:"Transfer BCA"};
+async function loadManualPayments(){
+ const host=$("#manualPaymentsList");if(!host)return;
+ host.innerHTML='<div class="empty">Memuat bukti pembayaran...</div>';
+ try{
+  const {data:payments,error}=await withAdminTimeout(sb.from("manual_order_payments").select("*").order("created_at",{ascending:false}).limit(100),"Permintaan pembayaran manual");
+  if(error)throw error;
+  if(!payments?.length){host.innerHTML='<div class="empty">Belum ada bukti pembayaran masuk.</div>';return}
+  const orderIds=[...new Set(payments.map(p=>p.order_id))];
+  const {data:orders,error:orderError}=await sb.from("orders").select("id,order_number,customer_name,customer_phone").in("id",orderIds);
+  if(orderError)throw orderError;
+  const orderMap=Object.fromEntries((orders||[]).map(o=>[o.id,o]));
+  const rows=await Promise.all(payments.map(async p=>{
+   const {data:link,error:linkError}=await sb.storage.from("mr-all-payment-proofs").createSignedUrl(p.proof_path,300);
+   const o=orderMap[p.order_id]||{};
+   const status=p.status==="pending"?"MENUNGGU VERIFIKASI":p.status==="approved"?"DISETUJUI":"DITOLAK";
+   return '<article class="order-card"><div class="order-top"><div><b>'+esc(o.order_number||p.order_id)+'</b><small>'+esc(o.customer_name||"")+' • '+esc(o.customer_phone||"")+'</small><small>'+esc(new Date(p.created_at).toLocaleString("id-ID"))+'</small></div><span class="order-state">'+status+'</span></div><div class="order-bottom"><span>'+esc(manualMethodLabels[p.method]||p.method)+' · Subtotal '+fmtAdmin(p.subtotal)+' · Admin '+fmtAdmin(p.admin_fee)+'</span><strong>'+fmtAdmin(p.amount_due)+'</strong></div>'+(linkError?'<p class="danger">Bukti tidak dapat dibuka: '+esc(linkError.message)+'</p>':'<p><a class="btn dark smallbtn" href="'+esc(link.signedUrl)+'" target="_blank" rel="noopener">Lihat bukti pembayaran ↗</a></p>')+(p.status==="pending"?'<div class="order-actions"><button type="button" class="btn gold smallbtn" data-manual-approve="'+esc(p.id)+'">Setujui — sudah dicek</button><button type="button" class="btn dark smallbtn" data-manual-reject="'+esc(p.id)+'">Tolak bukti</button></div>':'<small>Ditinjau: '+esc(p.reviewed_at?new Date(p.reviewed_at).toLocaleString("id-ID"):"—")+' · '+esc(p.review_note||"Tanpa catatan")+'</small>')+'</article>';
+  }));
+  host.innerHTML=rows.join("");
+ }catch(err){host.innerHTML='<div class="empty">Gagal memuat pembayaran: '+esc(err.message||"Kesalahan tidak diketahui")+'. Pastikan SQL manual_payment_setup.sql sudah dijalankan.</div>'}
+}
+$("#refreshManualPayments")?.addEventListener("click",loadManualPayments);
+document.addEventListener("click",async e=>{
+ const approve=e.target.closest("[data-manual-approve]");
+ const reject=e.target.closest("[data-manual-reject]");
+ const btn=approve||reject;if(!btn)return;
+ const isApprove=!!approve;
+ const note=isApprove?"Diverifikasi admin melalui riwayat transaksi merchant/mutasi bank.":(prompt("Alasan menolak bukti pembayaran:","Bukti tidak sesuai / transaksi belum masuk")||"Bukti pembayaran ditolak.");
+ if(!isApprove&&!note.trim())return;
+ if(isApprove&&!confirm("Pastikan transaksi benar-benar masuk di aplikasi merchant/mutasi BCA. Setujui pembayaran ini?"))return;
+ btn.disabled=true;
+ const {error}=await sb.rpc("mr_all_admin_review_manual_payment",{p_payment_id:btn.dataset.manualApprove||btn.dataset.manualReject,p_approve:isApprove,p_note:note});
+ if(error)alert("Gagal meninjau pembayaran: "+error.message);
+ else alert(isApprove?"Pembayaran disetujui dan status pesanan menjadi LUNAS.":"Bukti ditolak; pelanggan perlu menghubungi admin untuk pengiriman ulang.");
+ await loadManualPayments();await loadOrders();
 });

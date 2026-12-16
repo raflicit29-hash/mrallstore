@@ -1,5 +1,1 @@
-[functions.midtrans-create-payment]
-verify_jwt = false
-
-[functions.midtrans-webhook]
-verify_jwt = false
+# Midtrans Edge Functions have been retired. Direct manual payments use SQL RPCs and Supabase Storage.
