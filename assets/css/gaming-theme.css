@@ -207,3 +207,18 @@ body.cart-lock{overflow:hidden}
 .cart-summary:has(#checkoutResult:not([hidden])){max-height:calc(100dvh - 74px);overflow-y:auto;overscroll-behavior:contain}
 @media(min-width:701px){.payment-method-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.payment-qr-frame{padding:9px}.payment-qr-img{width:100%}}
 @media(max-width:700px){.payment-method-card{padding:12px}.payment-qr-img{width:min(100%,420px)}.payment-total-card strong{font-size:23px}.payment-success-head strong{font-size:14px}}
+
+
+/* Critical fix: checkout result is a block, not the cart summary's flex row */
+.cart-summary>#checkoutResult{display:block!important;width:100%;min-width:0;box-sizing:border-box;flex:none}
+.cart-summary>#checkoutResult .payment-success-head{display:flex;align-items:center}
+.cart-summary>#checkoutResult .payment-total-card{display:grid;width:100%;box-sizing:border-box}
+.cart-summary>#checkoutResult .payment-form{display:grid;width:100%;min-width:0;grid-template-columns:minmax(0,1fr);box-sizing:border-box}
+.cart-summary>#checkoutResult .payment-section-title{display:flex;align-items:center}
+.cart-summary>#checkoutResult .payment-method-grid{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.cart-summary>#checkoutResult .payment-method-card{display:grid;min-width:0;grid-template-columns:minmax(0,1fr);align-content:start}
+.cart-summary>#checkoutResult .payment-qr-frame{display:grid;width:100%;box-sizing:border-box;place-items:center}
+.cart-summary>#checkoutResult .payment-qr-img{display:block;width:100%;height:auto;max-width:100%;max-height:none;object-fit:contain}
+.cart-summary>#checkoutResult .payment-upload-label{display:grid;width:100%;box-sizing:border-box}
+.cart-summary>#checkoutResult .payment-wa-link{display:block;text-align:center}
+@media(max-width:700px){.cart-summary>#checkoutResult .payment-method-grid{grid-template-columns:minmax(0,1fr)}}
