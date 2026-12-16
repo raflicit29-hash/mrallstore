@@ -55,7 +55,7 @@ document.querySelector("#checkoutForm").addEventListener("submit",async e=>{
     result.innerHTML='<strong>Pesanan berhasil dibuat!</strong><p>Nomor pesanan: <b>'+safeText(order.order_number)+'</b></p><p>Subtotal: <b>'+fmt(payment.subtotal)+'</b></p><form id="manualPaymentForm" class="checkout-form"><label>Metode pembayaran<select id="manualPaymentMethod" required><option value="">Pilih metode pembayaran</option><option value="qris_shopee">QRIS Shopee</option><option value="qris_dabius">QRIS DABiUS</option></select></label><div id="manualPaymentDetails"></div><label>Upload bukti pembayaran (JPG/PNG/WebP, maks. 5 MB)<input id="manualPaymentProof" type="file" accept="image/jpeg,image/png,image/webp" required></label><button class="cart-checkout" type="submit">Kirim Bukti Pembayaran</button><p id="manualPaymentStatus" role="status" aria-live="polite"></p></form><p><a href="'+waUrl+'" target="_blank" rel="noopener">Kirim detail pesanan ke WhatsApp MR ALL IN ↗</a></p>';
     result.hidden=false;status.textContent="Pesanan tersimpan. Pilih metode pembayaran dan unggah bukti.";
     const methodSelect=document.querySelector("#manualPaymentMethod"),details=document.querySelector("#manualPaymentDetails");
-    const qrisImages={qris_dabius:"data:image/webp;base64,${B64_1}",qris_shopee:"data:image/webp;base64,${B64_2}"};
+    const qrisImages={qris_dabius:"assets/img/qris-dabius.png",qris_shopee:"assets/img/qris-shopee.png"};
     methodSelect.addEventListener("change",async()=>{
       const method=methodSelect.value,fee=0;
       const due=Number(payment.subtotal)+fee;
