@@ -41,17 +41,22 @@ insert into storage.buckets (id,name,public,file_size_limit,allowed_mime_types)
 values ('mr-all-payment-proofs','mr-all-payment-proofs',false,5242880,array['image/jpeg','image/png','image/webp'])
 on conflict (id) do update set public=false,file_size_limit=5242880,allowed_mime_types=array['image/jpeg','image/png','image/webp'];
 
+create or replace function public.mr_all_payment_upload_token_valid(p_token text)
+returns boolean language sql stable security definer set search_path=public
+as $
+  select exists(select 1 from public.manual_payment_upload_tokens t
+    where t.token::text=p_token and t.used_at is null and t.expires_at>now());
+$;
+revoke all on function public.mr_all_payment_upload_token_valid(text) from public;
+grant execute on function public.mr_all_payment_upload_token_valid(text) to anon,authenticated;
+
 drop policy if exists "MR ALL customer uploads payment proof" on storage.objects;
 create policy "MR ALL customer uploads payment proof"
 on storage.objects for insert to anon, authenticated
 with check (
   bucket_id = 'mr-all-payment-proofs'
   and array_length(storage.foldername(name),1) = 1
-  and exists (
-    select 1 from public.manual_payment_upload_tokens t
-    where t.token::text = (storage.foldername(name))[1]
-      and t.used_at is null and t.expires_at > now()
-  )
+  and public.mr_all_payment_upload_token_valid((storage.foldername(name))[1])
 );
 drop policy if exists "MR ALL admin reads payment proof" on storage.objects;
 create policy "MR ALL admin reads payment proof"
@@ -100,11 +105,8 @@ declare v_token public.manual_payment_upload_tokens%rowtype; v_order public.orde
   v_fee numeric(14,2); v_method text; v_id uuid; v_subtotal numeric(14,2);
 begin
   if p_method not in ('qris_shopee','qris_dana','bca_transfer') then raise exception 'Metode pembayaran tidak valid.'; end if;
-  if p_proof_path is null or p_proof_path !~ ('^'||p_upload_token::text||'/[A-Za-z0-9_-]+[.] (jpg|jpeg|png|webp)$') then
-    -- Strict path validation is repeated below without whitespace to avoid accepting arbitrary object keys.
-    if p_proof_path !~ ('^'||p_upload_token::text||'/[A-Za-z0-9_-]+[.](jpg|jpeg|png|webp)$') then
-      raise exception 'Lokasi bukti pembayaran tidak valid.';
-    end if;
+  if p_proof_path is null or p_proof_path !~ ('^'||p_upload_token::text||'/[A-Za-z0-9_-]+[.](jpg|jpeg|png|webp)$') then
+    raise exception 'Lokasi bukti pembayaran tidak valid.';
   end if;
   select * into v_token from public.manual_payment_upload_tokens
   where token=p_upload_token and used_at is null and expires_at>now() for update;
