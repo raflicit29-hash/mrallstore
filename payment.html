@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080808"><title>Pembayaran — MR ALL IN</title>
+<link rel="stylesheet" href="assets/css/style.css">
+<style>
+body{min-height:100vh;background:#080b12;color:#f5f7ff}.pay-wrap{width:min(920px,92%);margin:42px auto 70px}.pay-top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:26px}.pay-brand{font-weight:900;letter-spacing:1px}.pay-brand span{color:#28d9ff}.pay-back{color:#29d9ff;text-decoration:none}.pay-card{background:#111827;border:1px solid #29364a;border-radius:20px;padding:clamp(18px,4vw,34px);box-shadow:0 20px 60px #0006}.pay-kicker{color:#28d9ff;font-size:12px;font-weight:800;letter-spacing:2px}.pay-card h1{font-size:clamp(26px,5vw,38px);margin:8px 0}.pay-muted{color:#aab6c9}.pay-summary{display:flex;justify-content:space-between;gap:14px;align-items:center;padding:16px;background:#0b1220;border-radius:13px;margin:22px 0}.pay-summary strong{font-size:clamp(20px,4vw,28px);color:#39dcff}.pay-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:18px 0}.pay-method{border:1px solid #34435b;background:#0b1220;border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px;cursor:pointer}.pay-method:has(input:checked){border-color:#29d9ff;box-shadow:0 0 0 2px #29d9ff33}.pay-method input{accent-color:#29d9ff}.pay-method b{font-size:16px}.pay-method small{color:#9eacc0}.pay-qr{width:100%;aspect-ratio:3/4;background:#fff;border-radius:10px;display:grid;place-items:center;overflow:hidden}.pay-qr img{width:100%;height:100%;object-fit:contain}.pay-upload{display:block;border:1px dashed #52637c;border-radius:12px;padding:16px;margin:12px 0;color:#dbe8fa}.pay-upload input{display:block;margin-top:12px;max-width:100%}.pay-submit{width:100%;border:0;border-radius:12px;padding:15px;background:linear-gradient(100deg,#24d7ff,#8270ff);font-weight:900;color:#07101b;font-size:16px;cursor:pointer}.pay-submit:disabled{opacity:.55;cursor:wait}.pay-status{min-height:24px;color:#aeefff}.pay-note{font-size:13px;color:#9eacc0;line-height:1.6}.pay-success{padding:16px;border:1px solid #287e68;background:#0c2a25;border-radius:12px;color:#baf8df}.pay-error{padding:16px;border:1px solid #8e4b4b;background:#2c1518;border-radius:12px;color:#ffd1d1}
+@media(max-width:650px){.pay-grid{grid-template-columns:1fr}.pay-wrap{margin-top:22px}.pay-top{align-items:flex-start}}
+</style></head>
+<body><main class="pay-wrap">
+<div class="pay-top"><div class="pay-brand"><span>MR</span> ALL IN <small> / PAYMENT</small></div><a class="pay-back" href="./">← Kembali ke toko</a></div>
+<section class="pay-card">
+<div class="pay-kicker">CHECKOUT BERHASIL</div><h1>Selesaikan Pembayaran</h1><p class="pay-muted">Pesanan <b id="orderNumber">—</b> berhasil dibuat. Pilih salah satu QRIS di bawah untuk membayar.</p>
+<div class="pay-summary"><span>Total pembayaran</span><strong id="payTotal">—</strong></div>
+<form id="paymentForm">
+<div class="pay-kicker">01 / PILIH METODE QRIS</div>
+<div class="pay-grid">
+<label class="pay-method"><span><input type="radio" name="paymentMethod" value="qris_shopee" required> <b>QRIS MR ALL STORE</b></span><small>ShopeePay</small><span class="pay-qr"><img src="assets/img/qris-shopee.png" alt="QRIS MR ALL STORE"></span></label>
+<label class="pay-method"><span><input type="radio" name="paymentMethod" value="qris_dabius" required> <b>QRIS MR ALL ELEKTRONIK</b></span><small>Dana Bisnis</small><span class="pay-qr"><img src="assets/img/qris-dabius.png" alt="QRIS MR ALL ELEKTRONIK"></span></label>
+</div>
+<div class="pay-kicker">02 / KIRIM BUKTI PEMBAYARAN</div>
+<label class="pay-upload">Pilih foto bukti pembayaran (JPG, PNG, WebP · maksimal 5 MB)<input id="paymentProof" type="file" accept="image/jpeg,image/png,image/webp" required></label>
+<button class="pay-submit" id="paymentSubmit" type="submit">Kirim Bukti Pembayaran →</button>
+<p class="pay-status" id="paymentStatus" role="status" aria-live="polite"></p>
+</form><p class="pay-note">Pembayaran akan berstatus menunggu verifikasi admin. Jangan melakukan checkout ulang jika bukti sudah berhasil dikirim.</p>
+<div id="paymentDone" hidden></div>
+</section></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script><script src="assets/js/supabase.js"></script><script src="assets/js/payment.js"></script>
+</body></html>
