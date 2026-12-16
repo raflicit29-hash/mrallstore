@@ -41,31 +41,48 @@ document.querySelector("#checkoutForm").addEventListener("submit",async e=>{
     if(error)throw error;
     const order=Array.isArray(data)?data[0]:data;
     if(!order?.order_number)throw new Error("Pesanan tersimpan tetapi nomor pesanan tidak terbaca. Hubungi admin.");
-    status.textContent="Menyiapkan pembayaran QRIS / Virtual Account...";
-    const {data: payment, error: paymentError}=await sb.functions.invoke("midtrans-create-payment",{
-      body:{order_id:order.order_id,order_number:order.order_number,customer_phone:phone}
+    status.textContent="Menyiapkan pembayaran langsung MR ALL...";
+    const {data: prepared, error: prepareError}=await sb.rpc("mr_all_prepare_manual_payment",{
+      p_order_number:order.order_number,p_customer_phone:phone
     });
-    if(paymentError){
-      let detail=paymentError.message||"Gagal menyiapkan pembayaran.";
-      try{
-        const response=paymentError.context;
-        if(response&&typeof response.clone==="function"){
-          const raw=await response.clone().text();
-          if(raw){
-            try{const body=JSON.parse(raw);detail=body.error||body.message||raw}
-            catch{detail=raw}
-          }
-        }
-      }catch{}
-      throw new Error("Pesanan "+order.order_number+" sudah tersimpan, tetapi pembayaran gagal disiapkan: "+detail+". Jangan checkout ulang; hubungi admin dengan nomor pesanan ini.");
-    }
-    if(!payment?.redirect_url)throw new Error("Pesanan "+order.order_number+" sudah tersimpan, tetapi link pembayaran belum tersedia. Jangan checkout ulang; hubungi admin.");
+    if(prepareError)throw new Error("Pesanan "+order.order_number+" sudah tersimpan, tetapi sesi pembayaran gagal disiapkan: "+prepareError.message+". Hubungi admin dan jangan checkout ulang.");
+    const payment=Array.isArray(prepared)?prepared[0]:prepared;
+    if(!payment?.upload_token)throw new Error("Sesi pembayaran tidak terbentuk. Hubungi admin dengan nomor pesanan "+order.order_number+".");
     const lines=entries.map((x,i)=>`${i+1}. ${x.product.name} — ${x.qty} x ${fmt(x.product.price)}`);
-    const message="Halo MR ALL IN, saya sudah membuat pesanan "+order.order_number+".\\nNama: "+name+"\\nNo. WA: "+phone+"\\n\\n"+lines.join("\\n")+"\\n\\nTotal: "+fmt(order.order_total)+"\\nSaya akan menyelesaikan pembayaran melalui halaman Midtrans.";
+    const message="Halo MR ALL IN, saya sudah membuat pesanan "+order.order_number+".\\nNama: "+name+"\\nNo. WA: "+phone+"\\n\\n"+lines.join("\\n")+"\\n\\nSubtotal: "+fmt(order.order_total)+"\\nSaya akan mengirim bukti pembayaran melalui website.";
     const waUrl="https://wa.me/"+MR_ALL_WA+"?text="+encodeURIComponent(message);
     cart={};renderCart();document.querySelector("#checkoutForm").reset();
-    result.innerHTML='<strong>Pesanan berhasil dibuat!</strong><p>Nomor pesanan: <b>'+safeText(order.order_number)+'</b></p><p>Status pembayaran: MENUNGGU PEMBAYARAN</p><p>Silakan selesaikan pembayaran melalui Midtrans.</p><a class="cart-checkout" href="'+safeText(payment.redirect_url)+'" target="_blank" rel="noopener">Bayar Sekarang ↗</a><p><a href="'+waUrl+'" target="_blank" rel="noopener">Kirim detail pesanan ke WhatsApp MR ALL IN ↗</a></p>';
-    result.hidden=false;status.textContent="Pesanan tersimpan. Halaman pembayaran Midtrans siap dibuka.";
+    result.innerHTML='<strong>Pesanan berhasil dibuat!</strong><p>Nomor pesanan: <b>'+safeText(order.order_number)+'</b></p><p>Subtotal: <b>'+fmt(payment.subtotal)+'</b></p><form id="manualPaymentForm" class="checkout-form"><label>Metode pembayaran<select id="manualPaymentMethod" required><option value="">Pilih metode pembayaran</option><option value="qris_shopee">QRIS Shopee</option><option value="qris_dana">QRIS DANA Bisnis</option><option value="bca_transfer">Transfer BCA</option></select></label><div id="manualPaymentDetails"></div><label>Upload bukti pembayaran (JPG/PNG/WebP, maks. 5 MB)<input id="manualPaymentProof" type="file" accept="image/jpeg,image/png,image/webp" required></label><button class="cart-checkout" type="submit">Kirim Bukti Pembayaran</button><p id="manualPaymentStatus" role="status" aria-live="polite"></p></form><p><a href="'+waUrl+'" target="_blank" rel="noopener">Kirim detail pesanan ke WhatsApp MR ALL IN ↗</a></p>';
+    result.hidden=false;status.textContent="Pesanan tersimpan. Pilih metode pembayaran dan unggah bukti.";
+    const methodSelect=document.querySelector("#manualPaymentMethod"),details=document.querySelector("#manualPaymentDetails");
+    const qrisPayloads={qris_shopee:"00020101021126610016ID.CO.SHOPEE.WWW01189360091800242656350208242656350303UMI51440014ID.CO.QRIS.WWW0215ID10266465424680303UMI5204572253033605802ID5917MR ALL ELEKTRONIK6008SURABAYA61056028162070703A016304F1E0",qris_dana:"00020101021126570011ID.DANA.WWW011893600915319037733102091903773310303UMI51440014ID.CO.QRIS.WWW0215ID10254461349890303UMI5204573253033605802ID5924MR ALL STORE, Elektronik6013Kota Surabaya6105602856304191F"};
+    let qrScriptReady=!!window.QRCode;
+    const loadQr=()=>new Promise((resolve,reject)=>{if(window.QRCode){resolve();return}const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";s.onload=resolve;s.onerror=()=>reject(new Error("Library QR tidak dapat dimuat. Muat ulang halaman."));document.head.appendChild(s)});
+    methodSelect.addEventListener("change",async()=>{
+      const method=methodSelect.value,fee=(method!=="bca_transfer"&&Number(payment.subtotal)>500000)?Math.round(Number(payment.subtotal)*0.02):0;
+      const due=Number(payment.subtotal)+fee;
+      if(!method){details.innerHTML="";return}
+      if(method==="bca_transfer"){details.innerHTML='<div class="checkout-result"><b>Transfer BCA</b><p>Bank BCA<br>Nomor rekening: <b>1991800391</b><br>Atas nama: <b>Rafli Al Akbar Ridhoi</b></p></div>';}
+      else{details.innerHTML='<div class="checkout-result"><b>'+ (method==="qris_shopee"?"QRIS Shopee":"QRIS DANA Bisnis")+'</b><p>Scan QR berikut menggunakan aplikasi pembayaran. Pastikan nominal sesuai.</p><div id="manualQr" style="background:#fff;padding:12px;display:inline-block;border-radius:10px"></div></div>';try{await loadQr();new QRCode(document.querySelector("#manualQr"),{text:qrisPayloads[method],width:220,height:220,correctLevel:QRCode.CorrectLevel.M});}catch(err){details.insertAdjacentHTML("beforeend",'<p>'+safeText(err.message)+'</p>')}}
+      details.insertAdjacentHTML("beforeend",'<p>Subtotal: '+fmt(payment.subtotal)+'<br>Biaya admin: '+fmt(fee)+'<br><b>Total transfer: '+fmt(due)+'</b>'+(method==="bca_transfer"?"":"<br><small>Biaya admin QRIS 2% hanya untuk subtotal di atas Rp500.000.</small>")+'</p>');
+    });
+    document.querySelector("#manualPaymentForm").addEventListener("submit",async ev=>{
+      ev.preventDefault();const submit=ev.submitter,method=methodSelect.value,file=document.querySelector("#manualPaymentProof").files[0],msg=document.querySelector("#manualPaymentStatus");
+      if(!method||!file){msg.textContent="Pilih metode dan unggah bukti pembayaran.";return}
+      if(!["image/jpeg","image/png","image/webp"].includes(file.type)||file.size>5*1024*1024){msg.textContent="File harus JPG/PNG/WebP dan maksimal 5 MB.";return}
+      submit.disabled=true;msg.textContent="Mengunggah bukti pembayaran...";
+      try{
+        const ext=file.type==="image/jpeg"?"jpg":file.type==="image/png"?"png":"webp";
+        const path=payment.upload_token+"/"+crypto.randomUUID()+"."+ext;
+        const {error:uploadError}=await sb.storage.from("mr-all-payment-proofs").upload(path,file,{contentType:file.type,upsert:false});
+        if(uploadError)throw uploadError;
+        const {data:submitted,error:submitError}=await sb.rpc("mr_all_submit_manual_payment",{p_upload_token:payment.upload_token,p_method:method,p_proof_path:path});
+        if(submitError)throw submitError;
+        const saved=Array.isArray(submitted)?submitted[0]:submitted;
+        msg.textContent="Bukti berhasil dikirim. Total tercatat "+fmt(saved.amount_due)+". Pembayaran menunggu verifikasi admin.";
+        document.querySelector("#manualPaymentForm").querySelectorAll("input,select,button").forEach(el=>el.disabled=true);
+      }catch(err){msg.textContent="Gagal mengirim bukti: "+(err.message||"Kesalahan tidak diketahui")+". Jangan membuat pesanan baru; hubungi admin jika bukti sudah terunggah." ;submit.disabled=false}
+    });
   }catch(err){status.textContent="Gagal membuat pesanan: "+(err.message||"Terjadi kesalahan")}
   finally{button.textContent="Buat Pesanan ↗";button.disabled=Object.keys(cart).length===0}
 });renderCart();
