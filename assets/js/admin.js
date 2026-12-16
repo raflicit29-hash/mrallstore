@@ -203,7 +203,7 @@ document.addEventListener("click",async e=>{
 });
 
 
-const manualMethodLabels={qris_shopee:"QRIS Shopee",qris_dana:"QRIS DANA Bisnis",bca_transfer:"Transfer BCA"};
+const manualMethodLabels={qris_shopee:"QRIS Shopee",qris_dabius:"QRIS DABiUS",bca_transfer:"Transfer BCA"};
 async function loadManualPayments(){
  const host=$("#manualPaymentsList");if(!host)return;
  host.innerHTML='<div class="empty">Memuat bukti pembayaran...</div>';
