@@ -56,8 +56,18 @@ document.querySelector("#checkoutForm").addEventListener("submit",async e=>{
     result.hidden=false;status.textContent="Pesanan tersimpan. Pilih metode pembayaran dan unggah bukti.";
     const methodSelect=document.querySelector("#manualPaymentMethod"),details=document.querySelector("#manualPaymentDetails");
     const qrisPayloads={qris_shopee:"00020101021126610016ID.CO.SHOPEE.WWW01189360091800242656350208242656350303UMI51440014ID.CO.QRIS.WWW0215ID10266465424680303UMI5204572253033605802ID5917MR ALL ELEKTRONIK6008SURABAYA61056028162070703A016304F1E0",qris_dana:"00020101021126570011ID.DANA.WWW011893600915319037733102091903773310303UMI51440014ID.CO.QRIS.WWW0215ID10254461349890303UMI5204573253033605802ID5924MR ALL STORE, Elektronik6013Kota Surabaya6105602856304191F"};
-    let qrScriptReady=!!window.QRCode;
-    const loadQr=()=>new Promise((resolve,reject)=>{if(window.QRCode){resolve();return}const s=document.createElement("script");s.src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js";s.onload=resolve;s.onerror=()=>reject(new Error("Library QR tidak dapat dimuat. Muat ulang halaman."));document.head.appendChild(s)});
+    const loadQr=()=>new Promise((resolve,reject)=>{
+      if(window.QRCode){resolve();return}
+      const sources=["https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js","https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"];
+      const trySource=index=>{
+        if(index>=sources.length){reject(new Error("Library QR tidak dapat dimuat. Coba transfer BCA atau muat ulang halaman."));return}
+        const script=document.createElement("script");script.src=sources[index];
+        script.onload=()=>window.QRCode?resolve():trySource(index+1);
+        script.onerror=()=>{script.remove();trySource(index+1)};
+        document.head.appendChild(script);
+      };
+      trySource(0);
+    });
     methodSelect.addEventListener("change",async()=>{
       const method=methodSelect.value,fee=(method!=="bca_transfer"&&Number(payment.subtotal)>500000)?Math.round(Number(payment.subtotal)*0.02):0;
       const due=Number(payment.subtotal)+fee;
