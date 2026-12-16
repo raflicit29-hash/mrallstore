@@ -57,6 +57,9 @@ with check (
   bucket_id = 'mr-all-payment-proofs'
   and array_length(storage.foldername(name),1) = 1
   and public.mr_all_payment_upload_token_valid((storage.foldername(name))[1])
+  and not exists(select 1 from storage.objects existing
+    where existing.bucket_id='mr-all-payment-proofs'
+      and existing.name like (storage.foldername(name))[1] || '/%')
 );
 drop policy if exists "MR ALL admin reads payment proof" on storage.objects;
 create policy "MR ALL admin reads payment proof"
@@ -84,8 +87,8 @@ begin
   if v_order.status='cancelled' or v_order.payment_status='paid' then
     raise exception 'Pesanan tidak dapat menerima pembayaran.';
   end if;
-  if exists(select 1 from public.manual_order_payments p where p.order_id=v_order.id and p.status='approved') then
-    raise exception 'Pembayaran pesanan ini sudah disetujui.';
+  if exists(select 1 from public.manual_order_payments p where p.order_id=v_order.id and p.status in ('pending','approved')) then
+    raise exception 'Pembayaran pesanan ini sedang diverifikasi atau sudah disetujui.';
   end if;
   delete from public.manual_payment_upload_tokens where order_id=v_order.id and used_at is null;
   insert into public.manual_payment_upload_tokens(order_id) values(v_order.id)
@@ -113,13 +116,19 @@ begin
   if not found then raise exception 'Sesi unggah kedaluwarsa. Silakan ulangi pembayaran.'; end if;
   select * into v_order from public.orders where id=v_token.order_id for update;
   if not found or v_order.status='cancelled' or v_order.payment_status='paid' then raise exception 'Pesanan tidak dapat dibayar.'; end if;
-  if exists(select 1 from public.manual_order_payments where order_id=v_order.id) then
-    raise exception 'Bukti pembayaran untuk pesanan ini sudah dikirim. Hubungi admin jika perlu mengganti bukti.';
+  if not exists(select 1 from storage.objects where bucket_id='mr-all-payment-proofs' and name=p_proof_path) then
+    raise exception 'File bukti pembayaran belum berhasil diunggah.';
+  end if;
+  if exists(select 1 from public.manual_order_payments where order_id=v_order.id and status in ('pending','approved')) then
+    raise exception 'Bukti pembayaran sudah dikirim atau telah disetujui.';
   end if;
   v_subtotal:=v_order.subtotal;
   v_fee:=case when p_method in ('qris_shopee','qris_dana') and v_subtotal>500000 then round(v_subtotal*0.02,0) else 0 end;
   insert into public.manual_order_payments(order_id,method,subtotal,admin_fee,amount_due,proof_path)
   values(v_order.id,p_method,v_subtotal,v_fee,v_subtotal+v_fee,p_proof_path)
+  on conflict(order_id) do update set method=excluded.method,subtotal=excluded.subtotal,
+    admin_fee=excluded.admin_fee,amount_due=excluded.amount_due,proof_path=excluded.proof_path,
+    status='pending',reviewed_by=null,reviewed_at=null,review_note=null,created_at=now()
   returning id into v_id;
   update public.orders set total=v_subtotal+v_fee,payment_status='pending',updated_at=now() where id=v_order.id;
   update public.manual_payment_upload_tokens set used_at=now() where token=p_upload_token;
