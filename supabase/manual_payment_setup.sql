@@ -57,9 +57,6 @@ with check (
   bucket_id = 'mr-all-payment-proofs'
   and array_length(storage.foldername(name),1) = 1
   and public.mr_all_payment_upload_token_valid((storage.foldername(name))[1])
-  and not exists(select 1 from storage.objects existing
-    where existing.bucket_id='mr-all-payment-proofs'
-      and existing.name like (storage.foldername(name))[1] || '/%')
 );
 drop policy if exists "MR ALL admin reads payment proof" on storage.objects;
 create policy "MR ALL admin reads payment proof"
